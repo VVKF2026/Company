@@ -275,37 +275,49 @@ service cloud.firestore {
 
     // Users & Roles
     match /users/{userId} {
-      allow read, write: if isValidId(userId);
+      allow read: if true;
+      allow write: if isValidUserProfile(incoming());
     }
 
     // Clients Master (Read & Write)
     match /clients_master/{clientId} {
-      allow read, write: if isValidId(clientId);
+      allow read: if true;
+      allow create, update: if isValidClientMaster(incoming());
+      allow delete: if false;
     }
 
     // Client Follow-ups
     match /client_followups/{clientId} {
-      allow read, write: if isValidId(clientId);
+      allow read: if true;
+      allow create, update: if isValidClientFollowup(incoming());
+      allow delete: if false;
     }
 
     // Call Logs
     match /call_logs/{logId} {
-      allow read, write: if isValidId(logId);
+      allow read: if true;
+      allow create, update: if isValidCallLog(incoming());
+      allow delete: if true;
     }
 
     // App Settings & Rules
     match /app_settings/{docId} {
-      allow read, write: if isValidId(docId);
+      allow read: if true;
+      allow write: if isValidAppSettings(incoming());
     }
 
     // Audit Logs
     match /audit_logs/{auditId} {
-      allow read, write: if isValidId(auditId);
+      allow read: if true;
+      allow create: if isValidAuditLog(incoming());
+      allow update, delete: if false;
     }
 
     // Sync Runs
     match /sync_runs/{syncId} {
-      allow read, write: if isValidId(syncId);
+      allow read: if true;
+      allow create: if isValidSyncRun(incoming());
+      allow update, delete: if false;
     }
   }
 }

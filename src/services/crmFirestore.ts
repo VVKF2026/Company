@@ -204,9 +204,14 @@ export async function fetchCallLogs(userProfile: UserProfile): Promise<CallLogDo
 
   try {
     if (isPrivileged) {
-      const snap = await getDocs(
-        query(collection(db, 'call_logs'), orderBy('createdAt', 'desc'), limit(600))
-      );
+      let snap;
+      try {
+        snap = await getDocs(
+          query(collection(db, 'call_logs'), orderBy('createdAt', 'desc'), limit(600))
+        );
+      } catch {
+        snap = await getDocs(query(collection(db, 'call_logs'), limit(600)));
+      }
       snap.forEach((d) => {
         const data = d.data() as CallLogDoc;
         logsMap.set(data.logId, data);
@@ -260,9 +265,14 @@ export async function fetchTeamUsers(): Promise<UserProfile[]> {
 
 export async function fetchAuditLogs(): Promise<AuditLogDoc[]> {
   try {
-    const snap = await getDocs(
-      query(collection(db, 'audit_logs'), orderBy('createdAt', 'desc'), limit(200))
-    );
+    let snap;
+    try {
+      snap = await getDocs(
+        query(collection(db, 'audit_logs'), orderBy('createdAt', 'desc'), limit(200))
+      );
+    } catch {
+      snap = await getDocs(query(collection(db, 'audit_logs'), limit(200)));
+    }
     return snap.docs.map((d) => d.data() as AuditLogDoc);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'audit_logs');
@@ -271,9 +281,14 @@ export async function fetchAuditLogs(): Promise<AuditLogDoc[]> {
 
 export async function fetchSyncRuns(): Promise<SyncRunDoc[]> {
   try {
-    const snap = await getDocs(
-      query(collection(db, 'sync_runs'), orderBy('createdAt', 'desc'), limit(50))
-    );
+    let snap;
+    try {
+      snap = await getDocs(
+        query(collection(db, 'sync_runs'), orderBy('createdAt', 'desc'), limit(50))
+      );
+    } catch {
+      snap = await getDocs(query(collection(db, 'sync_runs'), limit(50)));
+    }
     return snap.docs.map((d) => d.data() as SyncRunDoc);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'sync_runs');
