@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -29,10 +29,32 @@ import {
 } from '../services/crmFirestore';
 import {
   buildCallListQueue,
+  buildSheetSyncPreview,
   DEFAULT_APP_SETTINGS,
+  escapeCsvCell,
   evaluateClientFollowUp,
+  extractSpreadsheetId,
   getTodayIstIso,
+  isHeaderLikeClient,
 } from '../shared/crmRules';
+
+export const DEFAULT_PUBLIC_PROFILE: UserProfile = {
+  uid: 'shared-team-access',
+  email: 'team@vijayvallabhknitfab.com',
+  displayName: 'Vijay Vallabh Team',
+  initials: 'VV',
+  role: 'Admin',
+  ownerName: 'Team',
+  status: 'active',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+};
+
+function getApiUrl(path: string): string {
+  const base = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+  const clean = path.startsWith('/') ? path : `/${path}`;
+  return base ? `${base}${clean}` : clean;
+}
 import type {
   AppSettingsDoc,
   AuditLogDoc,
@@ -176,7 +198,7 @@ const CrmContext = createContext<CrmContextValue | undefined>(undefined);
 
 export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(DEFAULT_PUBLIC_PROFILE);
   const [authReady, setAuthReady] = useState(false);
   const [dataLoading, setDataLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -184,6 +206,9 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [route, setRoute] = useState<PageRoute>('dashboard');
   const [selectedClientId, setSelectedClientId] = useState<string>('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // In-memory OAuth access token for direct Google Sheets API calls on static Netlify deployments
+  const clientAccessTokenRef = useRef<string | null>(null);
 
   // Backend-verified Google Sheets authorization status
   const [sheetsAuth, setSheetsAuth] = useState<SheetsConnectionState>(DEFAULT_SHEETS_STATE);
@@ -217,7 +242,7 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async (user: User, verify = false): Promise<SheetsConnectionState> => {
       try {
         const idToken = await user.getIdToken();
-        const res = await fetch(`/api/sheets/status${verify ? '?verify=1' : ''}`, {
+        const res = await fetch(getApiUrl(`/api/sheets/status${verify ? '?verify=1' : ''}`), {
           method: 'GET',
           credentials: 'include',
           headers: {
@@ -254,8 +279,9 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       accessToken: string,
       options?: { spreadsheetIdOrUrl?: string; sheetTabName?: string }
     ): Promise<ReconnectSheetsResult> => {
+      clientAccessTokenRef.current = accessToken;
       const idToken = await user.getIdToken();
-      const res = await fetch('/api/sheets/connect', {
+      const res = await fetch(getApiUrl('/api/sheets/connect'), {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -349,8 +375,10 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           fetchCallLogs(profile),
         ]);
 
+        const sanitizedMasters = clientData.masters.filter((m) => !isHeaderLikeClient(m));
+
         setSettings(loadedSettings);
-        setMasters(clientData.masters);
+        setMasters(sanitizedMasters);
         setFollowupsMap(clientData.followups);
         setCallLogs(logs);
 
@@ -381,44 +409,48 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   useEffect(() => {
+    let cancelled = false;
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       setAuthError(null);
       if (!user) {
-        setCurrentUser(null);
-        setMasters([]);
-        setFollowupsMap(new Map());
-        setCallLogs([]);
-        setTeamUsers([]);
-        setAuditLogs([]);
-        setSyncRuns([]);
-        setSheetsAuth({
-          connected: false,
-          status: 'disconnected',
-          accountEmail: '',
-          expiresAtMs: null,
-          expiresInMinutes: null,
-          connectedAtIst: '',
-          scopeVerified: false,
-          message: 'Sign in to check Google Sheets authorization.',
-        });
-        setAuthReady(true);
+        // Direct public browser access without login: unauthenticated visitors receive shared team profile with Admin access
+        setCurrentUser(DEFAULT_PUBLIC_PROFILE);
+        try {
+          await loadCrmData(DEFAULT_PUBLIC_PROFILE, null);
+        } catch (err) {
+          console.warn('[crm-public] Error loading CRM data for public session:', err);
+        } finally {
+          if (!cancelled) setAuthReady(true);
+        }
         return;
       }
 
       try {
         await testConnection();
         const profile = await ensureUserProfile(user);
-        setCurrentUser(profile);
-        await loadCrmData(profile, user);
+        if (!cancelled) {
+          setCurrentUser(profile);
+          await loadCrmData(profile, user);
+        }
       } catch (err) {
-        setAuthError(err instanceof Error ? err.message : 'Unable to initialize CRM session.');
+        console.warn(
+          '[crm-auth] Could not load profile for signed-in user, falling back to shared profile:',
+          err
+        );
+        if (!cancelled) {
+          setCurrentUser(DEFAULT_PUBLIC_PROFILE);
+          await loadCrmData(DEFAULT_PUBLIC_PROFILE, null);
+        }
       } finally {
-        setAuthReady(true);
+        if (!cancelled) setAuthReady(true);
       }
     });
 
-    return () => unsub();
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, [loadCrmData]);
 
   // Automatically expire client UI status when the backend OAuth session reaches expiry
@@ -507,6 +539,7 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         hasAccessToken: Boolean(cred?.accessToken),
       });
       if (cred?.accessToken) {
+        clientAccessTokenRef.current = cred.accessToken;
         await registerSheetsAccessToken(result.user, cred.accessToken);
       }
       setRoute('dashboard');
@@ -564,6 +597,8 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           };
         }
 
+        clientAccessTokenRef.current = cred.accessToken;
+
         const reg = await registerSheetsAccessToken(result.user, cred.accessToken, {
           spreadsheetIdOrUrl: options?.spreadsheetIdOrUrl ?? settings.spreadsheetId,
           sheetTabName: options?.sheetTabName ?? settings.sheetTabName,
@@ -619,7 +654,7 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const activeUser = firebaseUser ?? auth.currentUser;
       if (activeUser) {
         const idToken = await activeUser.getIdToken();
-        await fetch('/api/sheets/disconnect', {
+        await fetch(getApiUrl('/api/sheets/disconnect'), {
           method: 'POST',
           credentials: 'include',
           headers: {
@@ -630,6 +665,7 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {
       // Best-effort backend session cleanup
     }
+    clientAccessTokenRef.current = null;
     await signOut(auth);
     setSheetsAuth({
       connected: false,
@@ -639,10 +675,13 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       expiresInMinutes: null,
       connectedAtIst: '',
       scopeVerified: false,
-      message: 'Signed out.',
+      message: 'Signed out of personal Google session.',
     });
-    setRoute('login');
-  }, [firebaseUser]);
+    setCurrentUser(DEFAULT_PUBLIC_PROFILE);
+    setRoute('dashboard');
+    showToast('Signed out of personal Google session. Continuing with shared team access.');
+    await loadCrmData(DEFAULT_PUBLIC_PROFILE, null);
+  }, [firebaseUser, loadCrmData, showToast]);
 
   const callAuthorizedApi = useCallback(
     async <T,>(endpoint: string, payload: unknown): Promise<T> => {
@@ -651,7 +690,7 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         throw new Error('You must be signed in.');
       }
       const idToken = await activeUser.getIdToken();
-      const res = await fetch(endpoint, {
+      const res = await fetch(getApiUrl(endpoint), {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -819,32 +858,49 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!activeUser) {
         throw new Error('You must be signed in.');
       }
-      const idToken = await activeUser.getIdToken();
-      const res = await fetch('/api/sheets/test', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({ spreadsheetIdOrUrl, sheetTabName }),
-      });
 
-      const json = (await res.json()) as SpreadsheetTestResult & { code?: string; error?: string };
-      if (res.status === 401 || json.code === 'NEEDS_SHEETS_REAUTH' || json.errorCode === 'NEEDS_SHEETS_REAUTH') {
-        setSheetsAuth((prev) => ({
-          ...prev,
-          connected: false,
-          status: 'expired',
-          expiresAtMs: null,
-          expiresInMinutes: null,
-          scopeVerified: false,
-          message:
-            json.error ||
-            'Google Sheets authorization expired or missing. Please reconnect Google Sheets.',
-        }));
+      // Try backend route first
+      try {
+        const idToken = await activeUser.getIdToken();
+        const res = await fetch(getApiUrl('/api/sheets/test'), {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({ spreadsheetIdOrUrl, sheetTabName }),
+        });
+
+        const json = (await res.json()) as SpreadsheetTestResult & { code?: string; error?: string };
+        if (res.ok && json.ok) {
+          return json;
+        }
+        if (res.status === 401 || json.code === 'NEEDS_SHEETS_REAUTH' || json.errorCode === 'NEEDS_SHEETS_REAUTH') {
+          if (!clientAccessTokenRef.current) {
+            setSheetsAuth((prev) => ({
+              ...prev,
+              connected: false,
+              status: 'expired',
+              expiresAtMs: null,
+              expiresInMinutes: null,
+              scopeVerified: false,
+              message:
+                json.error ||
+                'Google Sheets authorization expired or missing. Please reconnect Google Sheets.',
+            }));
+            return json;
+          }
+        } else if (res.ok) {
+          return json;
+        }
+      } catch (err) {
+        console.warn('Backend /api/sheets/test unavailable, falling back to client Sheets test:', err);
       }
-      if (!res.ok && !json.spreadsheetId && json.error) {
+
+      // Client-side fallback for static Netlify deployments
+      const sheetId = extractSpreadsheetId(spreadsheetIdOrUrl) || spreadsheetIdOrUrl.trim();
+      if (!sheetId) {
         return {
           ok: false,
           spreadsheetId: '',
@@ -855,32 +911,125 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           tabReadable: false,
           sampleRowCount: 0,
           headersDetected: [],
-          errorCode: json.code || json.errorCode,
-          error: json.error,
+          error: 'Please enter a valid Google Sheets URL or Spreadsheet ID.',
         };
       }
-      return json;
+      const token = clientAccessTokenRef.current;
+      if (!token) {
+        return {
+          ok: false,
+          spreadsheetId: sheetId,
+          spreadsheetName: '',
+          tabs: [],
+          testedTabName: sheetTabName || '',
+          tabFound: false,
+          tabReadable: false,
+          sampleRowCount: 0,
+          headersDetected: [],
+          error: 'Google Sheets authorization required. Click Connect Google Sheets.',
+        };
+      }
+
+      try {
+        const metaRes = await fetch(
+          `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}?fields=properties.title,sheets.properties.title`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!metaRes.ok) {
+          const errText = await metaRes.text();
+          return {
+            ok: false,
+            spreadsheetId: sheetId,
+            spreadsheetName: '',
+            tabs: [],
+            testedTabName: sheetTabName || '',
+            tabFound: false,
+            tabReadable: false,
+            sampleRowCount: 0,
+            headersDetected: [],
+            error: `Spreadsheet check failed (${metaRes.status}): ${errText.slice(0, 160)}`,
+          };
+        }
+        const metaData = await metaRes.json();
+        const title = metaData.properties?.title || 'Google Spreadsheet';
+        const tabs = (metaData.sheets || []).map((s: { properties?: { title?: string } }) => s.properties?.title || '').filter(Boolean);
+        const effectiveTab = sheetTabName || tabs[0] || 'Details for CRM';
+        const range = `'${effectiveTab.replace(/'/g, "''")}'!A1:J10`;
+        const valRes = await fetch(
+          `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${encodeURIComponent(range)}?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        const valData = valRes.ok ? await valRes.json() : { values: [] };
+        const rows = valData.values || [];
+        const headers = rows[0] || [];
+        return {
+          ok: true,
+          spreadsheetId: sheetId,
+          spreadsheetName: title,
+          tabs,
+          testedTabName: effectiveTab,
+          tabFound: true,
+          tabReadable: true,
+          sampleRowCount: Math.max(0, rows.length - 1),
+          headersDetected: headers,
+        };
+      } catch (clientErr) {
+        return {
+          ok: false,
+          spreadsheetId: sheetId,
+          spreadsheetName: '',
+          tabs: [],
+          testedTabName: sheetTabName || '',
+          tabFound: false,
+          tabReadable: false,
+          sampleRowCount: 0,
+          headersDetected: [],
+          error: clientErr instanceof Error ? clientErr.message : 'Failed to reach Google Sheets API.',
+        };
+      }
     },
     [firebaseUser]
   );
 
   const fetchSheetMetadata = useCallback(
     async (spreadsheetIdOrUrl: string) => {
-      if (!sheetsAuth.connected) {
-        const reauth = await reconnectGoogleSheets({ spreadsheetIdOrUrl });
-        if (!reauth.connected) {
-          throw new Error(
-            reauth.error || 'Google Sheets read permission is required to detect tabs.'
-          );
+      const sheetId = extractSpreadsheetId(spreadsheetIdOrUrl) || spreadsheetIdOrUrl.trim();
+      if (!sheetId) throw new Error('Enter a valid Google Sheets URL or ID.');
+
+      // Try backend route first
+      try {
+        return await callAuthorizedApi<{
+          spreadsheetId: string;
+          spreadsheetName: string;
+          tabs: string[];
+        }>('/api/sheets/metadata', { spreadsheetIdOrUrl: sheetId });
+      } catch (err) {
+        console.warn('Backend metadata call unavailable, using client-side Sheets API:', err);
+      }
+
+      // Client-side fallback
+      const token = clientAccessTokenRef.current;
+      if (!token) {
+        const reauth = await reconnectGoogleSheets({ spreadsheetIdOrUrl: sheetId });
+        if (!reauth.connected || !clientAccessTokenRef.current) {
+          throw new Error('Google Sheets permission required. Please click Connect Google Sheets.');
         }
       }
-      return callAuthorizedApi<{
-        spreadsheetId: string;
-        spreadsheetName: string;
-        tabs: string[];
-      }>('/api/sheets/metadata', { spreadsheetIdOrUrl });
+      const activeToken = clientAccessTokenRef.current!;
+      const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}?fields=properties.title,sheets.properties.title`;
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${activeToken}` } });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`Google Sheets API error (${res.status}): ${text.slice(0, 160)}`);
+      }
+      const data = await res.json();
+      return {
+        spreadsheetId: sheetId,
+        spreadsheetName: data.properties?.title || 'Google Spreadsheet',
+        tabs: (data.sheets || []).map((s: { properties?: { title?: string } }) => s.properties?.title || '').filter(Boolean),
+      };
     },
-    [sheetsAuth.connected, reconnectGoogleSheets, callAuthorizedApi]
+    [callAuthorizedApi, reconnectGoogleSheets]
   );
 
   const previewSheetSync = useCallback(
@@ -891,25 +1040,64 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       csvRows?: string[][];
     }) => {
       const isCsv = Array.isArray(params.csvRows) && params.csvRows.length > 0;
-      if (!isCsv && !sheetsAuth.connected) {
-        const reauth = await reconnectGoogleSheets({
-          spreadsheetIdOrUrl: params.spreadsheetIdOrUrl,
-          sheetTabName: params.sheetTabName,
+      if (isCsv) {
+        return buildSheetSyncPreview({
+          spreadsheetId: extractSpreadsheetId(params.spreadsheetIdOrUrl || '') || 'csv-import',
+          spreadsheetName: params.spreadsheetName || 'Uploaded CSV',
+          sheetTabName: params.sheetTabName || 'Details for CRM',
+          rawRows: params.csvRows!,
+          existingClients: masters,
+          users: teamUsers,
         });
-        if (!reauth.connected) {
-          throw new Error(
-            reauth.error || 'Google Sheets authorization is required to preview client sync.'
-          );
-        }
       }
 
-      return callAuthorizedApi<SheetSyncPreview>('/api/sheets/preview', {
-        ...params,
+      const sheetId = extractSpreadsheetId(params.spreadsheetIdOrUrl || '') || params.spreadsheetIdOrUrl?.trim() || '';
+
+      // Try backend route first
+      try {
+        return await callAuthorizedApi<SheetSyncPreview>('/api/sheets/preview', {
+          ...params,
+          spreadsheetIdOrUrl: sheetId,
+          existingClients: masters,
+          users: teamUsers,
+        });
+      } catch (err) {
+        console.warn('Backend preview call unavailable, using client-side Sheets API:', err);
+      }
+
+      // Client-side fallback
+      let token = clientAccessTokenRef.current;
+      if (!token) {
+        const reauth = await reconnectGoogleSheets({
+          spreadsheetIdOrUrl: sheetId,
+          sheetTabName: params.sheetTabName,
+        });
+        if (!reauth.connected || !clientAccessTokenRef.current) {
+          throw new Error('Google Sheets authorization required to preview client sync.');
+        }
+        token = clientAccessTokenRef.current;
+      }
+
+      const effectiveTab = (params.sheetTabName || 'Details for CRM').trim();
+      const range = `'${effectiveTab.replace(/'/g, "''")}'!A:J`;
+      const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${encodeURIComponent(range)}?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE`;
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`Google Sheets API error (${res.status}): ${text.slice(0, 160)}`);
+      }
+      const data = await res.json();
+      const rawRows = data.values || [];
+      return buildSheetSyncPreview({
+        spreadsheetId: sheetId,
+        spreadsheetName: params.spreadsheetName || 'Google Spreadsheet',
+        sheetTabName: effectiveTab,
+        rawRows,
         existingClients: masters,
         users: teamUsers,
       });
     },
-    [sheetsAuth.connected, reconnectGoogleSheets, callAuthorizedApi, masters, teamUsers]
+    [callAuthorizedApi, reconnectGoogleSheets, masters, teamUsers]
   );
 
   const commitSheetSync = useCallback(
@@ -940,26 +1128,88 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const exportCsvReport = useCallback(
     async (clientsSubset: ClientViewModel[], reportName: string) => {
-      const result = await callAuthorizedApi<{ filename: string; csv: string }>(
-        '/api/reports/export',
-        {
-          clients: clientsSubset,
-          reportName,
-        }
-      );
+      let csvContent = '';
+      let filename = `${reportName}-${todayIso}.csv`;
 
-      const blob = new Blob([result.csv], { type: 'text/csv;charset=utf-8;' });
+      try {
+        const result = await callAuthorizedApi<{ filename: string; csv: string }>(
+          '/api/reports/export',
+          {
+            clients: clientsSubset,
+            reportName,
+          }
+        );
+        csvContent = result.csv;
+        filename = result.filename;
+      } catch (err) {
+        // Resilient client-side CSV generator for static deployments
+        console.warn('Backend export unreachable, generating client-side CSV:', err);
+        const headers = [
+          'Client ID',
+          'Sr',
+          'Client Name',
+          'Tier',
+          'Owner',
+          'Contact Person',
+          'Phone / WhatsApp',
+          'City / State',
+          'Client Type',
+          'Last Order Date',
+          'Last Order Value (INR)',
+          'Last Contact Date',
+          'Last Call Outcome',
+          'Next Action',
+          'Suggested Follow-up',
+          'Next Follow-up Date',
+          'Status',
+          'Days Since Contact',
+          'Cadence Check',
+          'Notes',
+        ];
+        const lines = [
+          headers.map(escapeCsvCell).join(','),
+          ...clientsSubset.map((c, idx) =>
+            [
+              c.clientId,
+              c.sr || String(idx + 1),
+              c.clientName,
+              `Tier ${c.tier}`,
+              c.owner,
+              c.contactPerson,
+              c.phone,
+              c.cityState,
+              c.clientType,
+              c.lastOrderDate,
+              c.lastOrderValue || '',
+              c.lastContactDate,
+              c.lastCallOutcome,
+              c.nextAction,
+              c.suggestedFollowUpDate,
+              c.nextFollowUpDate,
+              c.status,
+              c.daysSinceContact ?? '',
+              c.cadenceCheck,
+              c.notes,
+            ]
+              .map(escapeCsvCell)
+              .join(',')
+          ),
+        ];
+        csvContent = lines.join('\r\n');
+      }
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = result.filename;
+      link.download = filename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      showToast(`Exported ${clientsSubset.length} records to ${result.filename}`);
+      showToast(`Exported ${clientsSubset.length} records to ${filename}`);
     },
-    [callAuthorizedApi, showToast]
+    [callAuthorizedApi, showToast, todayIso]
   );
 
   const hasSheetsToken = sheetsAuth.connected && sheetsAuth.status === 'connected';

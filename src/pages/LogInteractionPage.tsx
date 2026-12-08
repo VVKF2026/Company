@@ -21,6 +21,14 @@ export const LogInteractionPage: React.FC = () => {
 
   const activeClients = useMemo(() => clients.filter((c) => !c.archived), [clients]);
 
+  const clientOrderMap = useMemo(() => {
+    const map = new Map<string, number>();
+    clients.forEach((c, idx) => {
+      map.set(c.clientId, idx + 1);
+    });
+    return map;
+  }, [clients]);
+
   const [clientId, setClientId] = useState<string>(
     selectedClientId || activeClients[0]?.clientId || ''
   );
@@ -29,6 +37,10 @@ export const LogInteractionPage: React.FC = () => {
     () => activeClients.find((c) => c.clientId === clientId) || activeClients[0],
     [activeClients, clientId]
   );
+
+  const selectedClientSerial = selectedClient
+    ? (clientOrderMap.get(selectedClient.clientId) ?? 1)
+    : 1;
 
   const [callDate, setCallDate] = useState<string>(todayIso);
   const [callType, setCallType] = useState<CallType>('Follow-up call');
@@ -128,19 +140,21 @@ export const LogInteractionPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
               <label className="flex flex-col gap-1.5">
                 <span className="font-label text-label-md text-light-on-surface">
-                  Select Client *
+                  Select Customer (Customer #{selectedClientSerial}) *
                 </span>
                 <select
                   value={selectedClient?.clientId ?? ''}
                   onChange={(e) => setClientId(e.target.value)}
                   className="w-full rounded border border-light-outline-variant bg-light-surface px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary"
                 >
-                  {activeClients.map((c, idx) => (
-                    <option key={c.clientId} value={c.clientId}>
-                      {(c.sr && c.sr.trim()) ? `${c.sr.trim()} · ` : `${idx + 1} · `}
-                      {c.clientName} ({c.owner})
-                    </option>
-                  ))}
+                  {activeClients.map((c, idx) => {
+                    const serial = clientOrderMap.get(c.clientId) ?? (idx + 1);
+                    return (
+                      <option key={c.clientId} value={c.clientId}>
+                        #{serial} · {c.clientName} ({c.owner})
+                      </option>
+                    );
+                  })}
                 </select>
               </label>
 
@@ -154,7 +168,15 @@ export const LogInteractionPage: React.FC = () => {
             </div>
 
             {selectedClient && (
-              <div className="p-3.5 rounded bg-light-surface-container-low border border-light-outline-variant grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-3.5 rounded bg-light-surface-container-low border border-light-outline-variant grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div>
+                  <span className="font-label text-label-sm text-light-on-surface-variant block">
+                    Customer Ref #
+                  </span>
+                  <span className="font-mono text-label-md font-semibold text-brand-navy">
+                    #{selectedClientSerial}
+                  </span>
+                </div>
                 <div>
                   <span className="font-label text-label-sm text-light-on-surface-variant block">
                     Account Owner

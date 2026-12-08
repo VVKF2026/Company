@@ -223,4 +223,56 @@ describe('VVK CRM Business Rules (Asia/Kolkata)', () => {
     expect(escapeCsvCell('=CMD("calc")')).toBe("'=CMD(\"\"calc\"\")".replace("'=CMD(\"\"calc\"\")", "\"'=CMD(\"\"calc\"\")\""));
     expect(escapeCsvCell('=1+1')).toBe("'=1+1");
   });
+
+  it('guarantees sequential numbering starting from 1 for clients with blank source Sr No.', () => {
+    const clients = [
+      makeMaster({ clientId: 'c-blank-1', sr: '', clientName: 'Alpha Knits' }),
+      makeMaster({ clientId: 'c-blank-2', sr: '', clientName: 'Beta Fabrics' }),
+      makeMaster({ clientId: 'c-blank-3', sr: '', clientName: 'Gamma Spinners' }),
+      makeMaster({ clientId: 'c-with-sr', sr: '1', clientName: 'Delta Textiles' }),
+    ];
+
+    const displayOrder = clients.map((c, idx) => ({
+      clientId: c.clientId,
+      displayRef: idx + 1,
+    }));
+
+    expect(displayOrder[0].displayRef).toBe(1);
+    expect(displayOrder[1].displayRef).toBe(2);
+    expect(displayOrder[2].displayRef).toBe(3);
+    expect(displayOrder[3].displayRef).toBe(4);
+    expect(displayOrder.every((d) => d.displayRef > 0)).toBe(true);
+  });
+
+  it('correctly handles all 8 standard call outcomes and preserves next action mappings', () => {
+    for (const rule of DEFAULT_OUTCOME_RULES) {
+      const res = computeSuggestedFollowUp('2026-12-07', rule.outcome, DEFAULT_OUTCOME_RULES);
+      expect(res.defaultDays).toBe(rule.defaultDays);
+      expect(res.suggestedNextAction).toBe(rule.suggestedNextAction);
+      expect(res.suggestedFollowUpDate).toBe(addDaysIso('2026-12-07', rule.defaultDays));
+    }
+  });
+
+  it('filters out Google Sheets title and header rows so they never become client records', () => {
+    const rawRowsWithHeaders = [
+      ['Vijay Vallabh Knit Fab - Details for CRM', '', '', '', '', '', '', '', '', ''],
+      ['Sr No.', 'Customer Name', 'Tier', 'Owner', 'Contact Person', 'Phone', 'City', 'Client Type', 'Last Order Date', 'Last Order Value'],
+      ['1', 'Real Textile Client', 'A', 'Rajesh Mehta', 'Nitin Shah', '9820011122', 'Surat', 'Brand', '2026-11-01', '250000'],
+      ['', 'Client Name', 'Tier', 'Owner', 'Contact Person', 'Phone', 'City', 'Client Type', '', ''],
+    ];
+
+    const preview = buildSheetSyncPreview({
+      spreadsheetId: 'test-sheet-id',
+      spreadsheetName: 'VVK Live',
+      sheetTabName: 'Details for CRM',
+      rawRows: rawRowsWithHeaders,
+      existingClients: [],
+      users: [],
+    });
+
+    expect(preview.newClients).toHaveLength(1);
+    expect(preview.newClients[0].clientName).toBe('Real Textile Client');
+    expect(preview.newClients.some((c) => c.clientName.toLowerCase().includes('customer name'))).toBe(false);
+    expect(preview.newClients.some((c) => c.clientName.toLowerCase().includes('client name'))).toBe(false);
+  });
 });

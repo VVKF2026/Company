@@ -446,6 +446,178 @@ export function extractSpreadsheetId(input: string): string {
   return '';
 }
 
+export function isSheetHeaderRow(row: string[]): boolean {
+  if (!row || row.length === 0) return false;
+
+  const cells = row.map((c) => (c ?? '').trim().toLowerCase());
+  const nonBlank = cells.filter(Boolean);
+  if (nonBlank.length === 0) return false;
+
+  const colA = cells[0] || '';
+  const colB = cells[1] || '';
+
+  const srHeaderKeywords = [
+    'sr', 'sr.', 'sr no', 'sr. no', 'sr. no.', 'sr_no', 's.no', 's.no.', 'serial',
+    'serial no', 'serial no.', 'sl no', 'sl. no', 'sl no.', '#', 'ref #',
+    'reference', 'reference #', 'client id', 'id', 'col a', 's no', 's no.'
+  ];
+
+  const clientNameHeaderKeywords = [
+    'client', 'client name', 'clients', 'company', 'company name',
+    'customer', 'customer name', 'customers', 'party', 'party name',
+    'name of client', 'name of customer', 'name of party', 'account name',
+    'client / company', 'col b', 'name', 'client / party', 'customer / party',
+    'details for crm', 'sheet master', 'client details'
+  ];
+
+  if (clientNameHeaderKeywords.includes(colB)) {
+    return true;
+  }
+
+  if (
+    srHeaderKeywords.includes(colA) &&
+    (clientNameHeaderKeywords.includes(colB) ||
+      colB.includes('name') ||
+      colB.includes('client') ||
+      colB.includes('party') ||
+      colB.includes('customer'))
+  ) {
+    return true;
+  }
+
+  let headerMatchCount = 0;
+  if (cells.some((c) => srHeaderKeywords.includes(c))) headerMatchCount += 1;
+  if (
+    cells.some(
+      (c) =>
+        clientNameHeaderKeywords.includes(c) ||
+        c.includes('client name') ||
+        c.includes('company name') ||
+        c.includes('party name') ||
+        c.includes('customer name')
+    )
+  ) {
+    headerMatchCount += 1;
+  }
+  if (cells.some((c) => ['tier', 'client tier', 'category'].includes(c))) headerMatchCount += 1;
+  if (
+    cells.some((c) =>
+      ['owner', 'account owner', 'salesperson', 'assigned to', 'sales rep'].includes(c)
+    )
+  ) {
+    headerMatchCount += 1;
+  }
+  if (cells.some((c) => ['contact', 'contact person', 'contact name', 'person'].includes(c))) {
+    headerMatchCount += 1;
+  }
+  if (
+    cells.some((c) =>
+      [
+        'phone',
+        'phone no',
+        'phone number',
+        'mobile',
+        'mobile no',
+        'contact no',
+        'phone / whatsapp',
+      ].some((p) => c.includes(p))
+    )
+  ) {
+    headerMatchCount += 1;
+  }
+  if (
+    cells.some((c) =>
+      ['city', 'city / state', 'city/state', 'location', 'state'].some((loc) => c.includes(loc))
+    )
+  ) {
+    headerMatchCount += 1;
+  }
+  if (cells.some((c) => ['client type', 'type', 'category type'].includes(c))) headerMatchCount += 1;
+  if (
+    cells.some((c) =>
+      [
+        'last order date',
+        'order date',
+        'last order value',
+        'order value',
+        'last order',
+        'last order value (rs)',
+      ].some((kw) => c.includes(kw))
+    )
+  ) {
+    headerMatchCount += 1;
+  }
+
+  return headerMatchCount >= 2;
+}
+
+export function isHeaderLikeClient(client: {
+  clientName?: string;
+  sr?: string;
+  owner?: string;
+  tier?: string;
+  phone?: string;
+  contactPerson?: string;
+}): boolean {
+  const name = (client.clientName || '').trim().toLowerCase();
+  if (!name) return false;
+
+  const headerNames = [
+    'client name',
+    'client',
+    'clients',
+    'company name',
+    'company',
+    'customer name',
+    'customer',
+    'customers',
+    'party name',
+    'party',
+    'name of client',
+    'name of customer',
+    'name of party',
+    'account name',
+    'client / company',
+    'name',
+    'col b',
+    'client information',
+    'sheet master',
+    'client details',
+    'crm follow-up tracker',
+    'details for crm',
+  ];
+
+  if (headerNames.includes(name)) return true;
+  if (
+    name.startsWith('client name') ||
+    name.startsWith('customer name') ||
+    name.startsWith('company name') ||
+    name.startsWith('party name')
+  ) {
+    return true;
+  }
+
+  const owner = (client.owner || '').trim().toLowerCase();
+  const phone = (client.phone || '').trim().toLowerCase();
+  const contact = (client.contactPerson || '').trim().toLowerCase();
+  const tier = (client.tier || '').trim().toLowerCase();
+  const sr = (client.sr || '').trim().toLowerCase();
+
+  let headerFieldCount = 0;
+  if (['owner', 'account owner', 'salesperson', 'owner name'].includes(owner)) headerFieldCount += 1;
+  if (['phone', 'phone no', 'phone number', 'mobile', 'contact no', 'phone / whatsapp'].includes(phone)) {
+    headerFieldCount += 1;
+  }
+  if (['contact', 'contact person', 'person', 'contact details'].includes(contact)) {
+    headerFieldCount += 1;
+  }
+  if (['tier', 'client tier'].includes(tier)) headerFieldCount += 1;
+  if (['sr', 'sr.', 'sr no', 's.no', 'serial', 'col a'].includes(sr)) headerFieldCount += 1;
+
+  if (headerNames.some((h) => name.includes(h)) && headerFieldCount >= 1) return true;
+  return headerFieldCount >= 2;
+}
+
 export function buildSheetSyncPreview(params: {
   spreadsheetId: string;
   spreadsheetName: string;
@@ -491,14 +663,12 @@ export function buildSheetSyncPreview(params: {
   let dataStartIndex = 0;
   for (let i = 0; i < Math.min(rawRows.length, 10); i += 1) {
     const row = rawRows[i] || [];
-    const colA = (row[0] ?? '').trim().toLowerCase();
-    const colB = (row[1] ?? '').trim().toLowerCase();
-    if (
-      (colA === 'sr' || colA === 'sr.' || colA === 's.no' || colA === 'client id') &&
-      colB.includes('client')
-    ) {
+    if (isSheetHeaderRow(row)) {
       dataStartIndex = i + 1;
-      break;
+      const nextRow = rawRows[i + 1];
+      if (nextRow && !isSheetHeaderRow(nextRow)) {
+        break;
+      }
     }
   }
 
@@ -511,9 +681,24 @@ export function buildSheetSyncPreview(params: {
 
   for (let i = dataStartIndex; i < rawRows.length; i += 1) {
     const row = rawRows[i] || [];
+    if (isSheetHeaderRow(row)) continue;
+
     const sr = (row[0] ?? '').trim().slice(0, 32);
     const clientName = (row[1] ?? '').trim().slice(0, 200);
     if (!clientName) continue;
+
+    if (
+      isHeaderLikeClient({
+        clientName,
+        sr,
+        owner: row[3],
+        contactPerson: row[4],
+        phone: row[5],
+        tier: row[2],
+      })
+    ) {
+      continue;
+    }
 
     totalRowsScanned += 1;
     const tier = normalizeTier(row[2] ?? 'B');

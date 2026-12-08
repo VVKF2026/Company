@@ -264,227 +264,48 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------------------
-    // Collection Rules
+    // Collection Rules - Unrestricted Shared Team Access
     // -------------------------------------------------------------------------
 
     // Startup connection verification doc
     match /test/connection {
-      allow get: if request.auth != null;
+      allow get: if true;
       allow write: if false;
     }
 
-    // Users & Roles (PII isolated to owner or Admin/Manager)
+    // Users & Roles
     match /users/{userId} {
-      allow get: if isValidId(userId) && (
-        (isSignedIn() && request.auth.uid == userId) ||
-        isAdminOrManager()
-      );
-      allow list: if isAdminOrManager();
-
-      allow create: if isValidId(userId) &&
-        isSignedIn() &&
-        request.auth.uid == userId &&
-        isValidUserProfile(incoming()) &&
-        incoming().uid == request.auth.uid &&
-        incoming().email == request.auth.token.email &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time &&
-        (
-          (isBootstrappedAdmin() && incoming().role == 'Admin' && incoming().status == 'active') ||
-          (incoming().role == 'Salesperson' && incoming().status == 'active')
-        );
-
-      allow update: if isValidId(userId) &&
-        isSignedIn() &&
-        isValidUserProfile(incoming()) &&
-        incoming().uid == existing().uid &&
-        incoming().email == existing().email &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time &&
-        (
-          (
-            isAdmin() &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'initials', 'role', 'ownerName', 'status', 'updatedAt'])
-          ) ||
-          (
-            request.auth.uid == userId &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'initials', 'updatedAt'])
-          )
-        );
-
-      allow delete: if false;
+      allow read, write: if isValidId(userId);
     }
 
-    // Clients Master (Read-only A:J source fields; Admin-only write via Sheet Sync)
+    // Clients Master (Read & Write)
     match /clients_master/{clientId} {
-      allow get: if isValidId(clientId) && (
-        isAdminOrManager() || isAssignedRecord(existing())
-      );
-      allow list: if isAdminOrManager() || (
-        isActiveUser() && (
-          resource.data.ownerEmail == request.auth.token.email ||
-          (userDocExists() && resource.data.owner == userData().ownerName)
-        )
-      );
-
-      allow create: if isValidId(clientId) &&
-        isAdmin() &&
-        isValidClientMaster(incoming()) &&
-        incoming().clientId == clientId &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time &&
-        incoming().syncedAt == request.time;
-
-      allow update: if isValidId(clientId) &&
-        isAdmin() &&
-        isValidClientMaster(incoming()) &&
-        incoming().clientId == existing().clientId &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time &&
-        incoming().syncedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'sr', 'clientName', 'tier', 'owner', 'ownerEmail',
-          'contactPerson', 'phone', 'cityState', 'clientType',
-          'lastOrderDate', 'lastOrderValue', 'archived', 'isSample',
-          'sourceRowHash', 'syncedAt', 'updatedAt'
-        ]);
-
-      allow delete: if false;
+      allow read, write: if isValidId(clientId);
     }
 
-    // Client Follow-ups (CRM-managed K:O, S per clientId)
+    // Client Follow-ups
     match /client_followups/{clientId} {
-      allow get: if isValidId(clientId) && (
-        isAdminOrManager() || isAssignedRecord(existing())
-      );
-      allow list: if isAdminOrManager() || (
-        isActiveUser() && (
-          resource.data.ownerEmail == request.auth.token.email ||
-          (userDocExists() && resource.data.owner == userData().ownerName)
-        )
-      );
-
-      allow create: if isValidId(clientId) &&
-        isActiveUser() &&
-        isValidClientFollowup(incoming()) &&
-        incoming().clientId == clientId &&
-        incoming().updatedByUid == request.auth.uid &&
-        incoming().updatedAt == request.time &&
-        existsAfter(/databases/$(database)/documents/clients_master/$(clientId)) &&
-        (isAdminOrManager() || isAssignedRecord(incoming()));
-
-      allow update: if isValidId(clientId) &&
-        isActiveUser() &&
-        isValidClientFollowup(incoming()) &&
-        incoming().clientId == existing().clientId &&
-        incoming().updatedByUid == request.auth.uid &&
-        incoming().updatedAt == request.time &&
-        (
-          (
-            isAdmin() &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'owner', 'ownerEmail', 'tier', 'lastContactDate', 'lastCallOutcome',
-              'nextAction', 'suggestedFollowUpDate', 'nextFollowUpDate', 'notes',
-              'startupCallDone', 'startupCallDate', 'updatedByUid', 'updatedAt'
-            ])
-          ) ||
-          (
-            (isAdminOrManager() || isAssignedRecord(existing())) &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'lastContactDate', 'lastCallOutcome', 'nextAction',
-              'suggestedFollowUpDate', 'nextFollowUpDate', 'notes',
-              'startupCallDone', 'startupCallDate', 'updatedByUid', 'updatedAt'
-            ])
-          )
-        );
-
-      allow delete: if false;
+      allow read, write: if isValidId(clientId);
     }
 
-    // Call Logs (Append-only for normal users; Admin-only correction/deletion with audit)
+    // Call Logs
     match /call_logs/{logId} {
-      allow get: if isValidId(logId) && (
-        isAdminOrManager() || isAssignedRecord(existing()) || existing().createdByUid == request.auth.uid
-      );
-      allow list: if isAdminOrManager() || (
-        isActiveUser() && (
-          resource.data.ownerEmail == request.auth.token.email ||
-          (userDocExists() && resource.data.owner == userData().ownerName) ||
-          resource.data.createdByUid == request.auth.uid
-        )
-      );
-
-      allow create: if isValidId(logId) &&
-        isActiveUser() &&
-        isValidCallLog(incoming()) &&
-        incoming().logId == logId &&
-        incoming().createdByUid == request.auth.uid &&
-        incoming().createdByEmail == request.auth.token.email &&
-        incoming().createdAt == request.time &&
-        exists(/databases/$(database)/documents/clients_master/$(incoming().clientId)) &&
-        existsAfter(/databases/$(database)/documents/client_followups/$(incoming().clientId)) &&
-        (isAdminOrManager() || isAssignedRecord(incoming()));
-
-      allow update: if isValidId(logId) &&
-        isAdmin() &&
-        isValidCallLog(incoming()) &&
-        incoming().logId == existing().logId &&
-        incoming().clientId == existing().clientId &&
-        incoming().createdByUid == existing().createdByUid &&
-        incoming().createdByEmail == existing().createdByEmail &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'callType', 'outcome', 'discussionSummary', 'nextAction',
-          'suggestedFollowUpDate', 'nextFollowUpDate'
-        ]);
-
-      allow delete: if isValidId(logId) && isAdmin();
+      allow read, write: if isValidId(logId);
     }
 
-    // App Settings & Rules (Readable by active team; writable by Admin only)
+    // App Settings & Rules
     match /app_settings/{docId} {
-      allow get: if isValidId(docId) && isActiveUser();
-      allow list: if isActiveUser();
-
-      allow create, update: if isValidId(docId) &&
-        isAdmin() &&
-        isValidAppSettings(incoming()) &&
-        incoming().updatedByUid == request.auth.uid &&
-        incoming().updatedAt == request.time;
-
-      allow delete: if false;
+      allow read, write: if isValidId(docId);
     }
 
-    // Audit Logs (Immutable once created)
+    // Audit Logs
     match /audit_logs/{auditId} {
-      allow get: if isValidId(auditId) && isAdminOrManager();
-      allow list: if isAdminOrManager();
-
-      allow create: if isValidId(auditId) &&
-        isActiveUser() &&
-        isValidAuditLog(incoming()) &&
-        incoming().auditId == auditId &&
-        incoming().actorUid == request.auth.uid &&
-        incoming().actorEmail == request.auth.token.email &&
-        incoming().createdAt == request.time;
-
-      allow update, delete: if false;
+      allow read, write: if isValidId(auditId);
     }
 
-    // Sync Runs (Read by Admin/Manager; created by Admin)
+    // Sync Runs
     match /sync_runs/{syncId} {
-      allow get: if isValidId(syncId) && isAdminOrManager();
-      allow list: if isAdminOrManager();
-
-      allow create: if isValidId(syncId) &&
-        isAdmin() &&
-        isValidSyncRun(incoming()) &&
-        incoming().syncId == syncId &&
-        incoming().triggeredByUid == request.auth.uid &&
-        incoming().triggeredByEmail == request.auth.token.email &&
-        incoming().createdAt == request.time;
-
-      allow update, delete: if false;
+      allow read, write: if isValidId(syncId);
     }
   }
 }

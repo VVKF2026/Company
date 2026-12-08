@@ -16,8 +16,21 @@ import { UsersRolesPage } from './pages/UsersRolesPage';
 const CrmRouter: React.FC = () => {
   const { route, currentUser, authReady } = useCrm();
 
-  if (!authReady || !currentUser || route === 'login') {
+  if (route === 'login') {
     return <LoginPage />;
+  }
+
+  if (!authReady && !currentUser) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-light-background">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 border-4 border-brand-navy border-t-transparent rounded-full animate-spin" />
+          <span className="font-label text-label-md text-light-on-surface-variant">
+            Loading Vijay Vallabh CRM...
+          </span>
+        </div>
+      </div>
+    );
   }
 
   switch (route) {

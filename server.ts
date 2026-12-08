@@ -684,6 +684,34 @@ async function resolveActiveSheetsCredential(
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
+
+  // Cross-Origin Resource Sharing (CORS) for Netlify and preview deployments
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const origin = req.headers.origin;
+    if (origin) {
+      if (
+        origin.endsWith('.netlify.app') ||
+        origin.endsWith('.run.app') ||
+        origin.includes('localhost') ||
+        origin.includes('127.0.0.1') ||
+        origin.includes('vijayvallabhknitfab.com')
+      ) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Access-Control-Allow-Credentials', 'true');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, DELETE');
+        res.setHeader(
+          'Access-Control-Allow-Headers',
+          'Content-Type, Authorization, X-Requested-With, Origin, Accept'
+        );
+      }
+    }
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(204);
+      return;
+    }
+    next();
+  });
+
   app.use(express.json({ limit: '5mb' }));
 
   // Health endpoint

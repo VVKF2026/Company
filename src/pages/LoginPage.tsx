@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useCrm } from '../context/CrmContext';
 
 export const LoginPage: React.FC = () => {
-  const { signInWithGoogle, authError, settings, authReady } = useCrm();
+  const { signInWithGoogle, authError, settings, authReady, navigate } = useCrm();
   const [signingIn, setSigningIn] = useState(false);
 
   const handleGoogleSignIn = async () => {
@@ -106,6 +106,15 @@ export const LoginPage: React.FC = () => {
                 ? 'Signing in...'
                 : 'Continue with Google'}
             </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('dashboard')}
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded border border-brand-navy text-brand-navy font-label text-label-md hover:bg-brand-navy/5 transition-colors"
+          >
+            <span>Open CRM Directly Without Sign-In</span>
+            <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
           </button>
 
           {/* Security & Sync Footer */}
