@@ -1,0 +1,199 @@
+VVK CLIENT FOLLOW-UP TRACKER – WORKBOOK ANALYSIS FOR CRM DEVELOPMENT
+Source workbook: VVK_Client_Followup_Tracker (1)(1).xlsx
+Company: Vijay Vallabh Knitfab
+Purpose: Convert the existing Excel client follow-up workflow into a web-based Mini CRM.
+
+IMPORTANT SOURCE-OF-TRUTH RULE
+- Client Tracker columns A:J are supplied from Google Sheets, as confirmed by the business owner.
+- Treat A:J as source-owned, read-only fields inside the CRM.
+- Store CRM follow-up data separately in the selected CRM database.
+- Do not overwrite the Google Sheets master data from the CRM.
+- Preserve the current workflow and business rules described below.
+
+WORKBOOK SHEETS
+1. Start Here
+2. Dashboard
+3. Client Tracker
+4. Call List
+5. Call Log
+6. Lists
+
+1) START HERE – EXISTING OPERATING INSTRUCTIONS
+Core rule: “No call ends without a Next Action and a Next Follow-up Date. If every client always has a date, nobody gets missed.”
+Initial setup described in workbook:
+- Client Tracker has example row 6 and a stated capacity of 200 rows (rows 6:205).
+- Fill Client Name, Tier (A/B/C), Owner, Contact, Phone, City, Type. Order history is optional.
+- Dashboard owner names are manually entered in yellow Owner cells.
+Daily process:
+- Open Call List. It lists clients who are Overdue, Due Today, have no date, were never contacted, or have exceeded their tier contact gap.
+- Make calls and update Client Tracker: Last Contact Date, Last Call Outcome, Next Action, Next Follow-up Date.
+- Add one row per call in Call Log (date, client, summary); choose outcome from dropdown. Suggested Follow-up shows standard gap.
+- A client drops off the Call List once it has a future date and no other qualifying condition.
+Weekly/monthly guidance:
+- Monday: review Overdue and all A-tier clients on Dashboard.
+- Friday: clients with NO follow-up date target = 0.
+- Monthly: check “Contacted in last 30 days” by tier and owner.
+- Re-tier clients quarterly (move up when they order, down when quiet).
+Colour guide: Navy header = manual input; grey header/cells = automatic; red = act now; orange = due today; yellow = this week; green = on track.
+Rules are edited on Lists sheet.
+
+2) CLIENT TRACKER – MAIN CLIENT TABLE
+Sheet dimensions: 205 rows x 20 columns. Headers are on row 5; client records begin row 6; workbook capacity stated as 200 records (rows 6–205).
+Columns A:T:
+A Sr
+B Client Name
+C Tier
+D Owner
+E Contact Person
+F Phone / WhatsApp
+G City / State
+H Client Type
+I Last Order Date
+J Last Order Value (Rs)
+K Last Contact Date
+L Last Call Outcome
+M Next Action
+N Suggested Follow-up
+O Next Follow-up Date
+P Status
+Q Days Since Contact
+R Cadence Check
+S Notes
+T Call-list #
+
+Ownership split:
+- A:J: Google Sheets source fields, read-only in CRM.
+- K:O and S: CRM-managed current follow-up/client notes.
+- P:R and T: calculated fields / queue helper fields, not manually edited.
+- Call-list # is an internal helper to identify qualifying records in Call List.
+
+Existing calculation logic:
+N Suggested Follow-up: if Last Contact Date (K) and Last Call Outcome (L) exist, add the default number of days configured for that outcome on Lists; workbook uses a default of 7 days if outcome lookup fails.
+P Status:
+- If Client Name is blank: blank.
+- If Next Follow-up Date (O) is blank: NO DATE.
+- If O < today: OVERDUE.
+- If O = today: DUE TODAY.
+- If O <= today + 7: THIS WEEK.
+- Otherwise: UPCOMING.
+Q Days Since Contact: if client name and Last Contact Date exist, today minus K; otherwise blank.
+R Cadence Check:
+- If Client Name blank: blank.
+- If Last Contact Date blank: NEVER CONTACTED.
+- If Days Since Contact > maximum contact gap for the client's tier: EXCEEDED.
+- Otherwise: OK.
+T Call-list #: populated for clients whose status is OVERDUE, DUE TODAY, or NO DATE, or whose cadence is EXCEEDED or NEVER CONTACTED. It uses a sequential queue number.
+
+3) LISTS – CONFIGURABLE RULES AND DROPDOWNS
+Call outcome | Default days to next follow-up | What to do next
+Interested - sample/quote needed | 3 | Send catalogue / quote on WhatsApp, follow up
+Interested - no current requirement | 30 | Add to season reminder
+Not reachable | 1 | Retry at another time, then WhatsApp (max 3 attempts)
+Callback requested | 1 | Call exactly when promised - enter that exact date
+Price/terms objection | 3 | Escalate to Head of Sales for a decision
+Order received - hand over to operations | 7 | Fill handover sheet, confirm delivery plan
+Not interested | 180 | Log the reason, review in 6 months
+Wrong contact/number | 2 | Find the right person and update details
+
+Tier | Max days between contacts | Description
+A | 14 | Top clients / active orders / hot leads
+B | 45 | Regular, mid-size buyers
+C | 90 | Old, dormant or small clients
+
+Client Type options:
+Brand
+Wholesaler
+Exporter
+Retailer
+Institutional / Uniform
+Agent / Buying house
+Other
+
+Call Type options:
+Startup call
+Follow-up call
+Visit
+Video call
+WhatsApp / Email
+
+Workbook has data validation for Tier A/B/C on Client Tracker C6:C205. Date validation exists on I6:I205, K6:K205 and O6:O205.
+
+4) CALL LIST – AUTOMATIC DAILY QUEUE
+Headers:
+#
+Client Name
+Tier
+Owner
+Contact Person
+Phone / WhatsApp
+Last Contact
+Last Call Outcome
+Next Action
+Follow-up Date
+Status
+Cadence Check
+Tracker Row
+
+Purpose: show every client who is Overdue, Due Today, has No Date, was Never Contacted, or has exceeded the tier's contact gap. User can filter Owner to see their own list. Values are pulled from Client Tracker using the queue number/helper field.
+CRM requirement: reproduce this as a dynamic database query, with each client appearing once even if more than one condition qualifies.
+
+5) CALL LOG – HISTORICAL INTERACTION RECORDS
+Headers:
+Date
+Client Name
+Owner
+Call Type
+Outcome
+Discussion Summary
+Next Action
+Next Follow-up Date
+
+Instruction: add one row per call, then update that client's current row in Client Tracker (Last Contact, Outcome, Next Action, Next Follow-up Date).
+CRM requirement: every interaction must be saved as a separate historical record. Do not overwrite previous calls. After saving a call, update the client's current follow-up snapshot as part of the same successful operation.
+
+6) DASHBOARD – EXISTING METRICS
+As of date (TODAY).
+Key numbers:
+- Total clients in tracker.
+- Startup call done (clients contacted at least once; workbook counts numeric Last Contact Date values in K).
+- Startup call progress (startup call done / total clients).
+- Never contacted.
+- Clients with NO follow-up date (target = 0).
+- Overdue follow-ups.
+- Due today.
+- Due in next 7 days (THIS WEEK).
+- Contact gap exceeded for tier.
+Status summary:
+OVERDUE, NO DATE, DUE TODAY, THIS WEEK, UPCOMING.
+By tier (A/B/C):
+- Clients
+- Contacted in last 30 days
+- Overdue
+- No date
+- Gap exceeded
+By owner:
+- Clients
+- Contacted in last 30 days
+- Overdue
+- No date
+- Never contacted
+Workbook has six owner rows intended for manually entered names; CRM should derive owners dynamically from actual assignments/users instead of fixed rows.
+Latest call outcome across clients: counts clients by their current/latest outcome, using the eight outcomes in Lists.
+
+WORKBOOK ISSUES TO HANDLE DURING MIGRATION
+- Client Tracker cells P7, Q7 and R7 contain broken #REF! formulas. Reimplement these calculations in application logic rather than copying broken formulas.
+- Workbook includes example/sample data in Client Tracker and Call Log. Distinguish sample records from genuine business records before importing them into production.
+- Dashboard owner list is manually populated and fixed in the workbook; CRM should support dynamic owners.
+- Workbook has a 200-row capacity; CRM should not retain this artificial limit.
+
+RECOMMENDED CRM BEHAVIOUR
+- Preserve the exact business workflow: client source data -> daily call list -> call/visit/WhatsApp -> log interaction -> update current next action/date -> dashboard updates.
+- A client may qualify for the Call List through multiple conditions but should appear only once.
+- Suggested follow-up date and actual next follow-up date are distinct fields. The suggested date is calculated from outcome rules; user may enter a different actual date, especially for promised callbacks.
+- Status and cadence are separate checks. A client may have an upcoming follow-up but still have an exceeded contact cadence.
+- Archive removed source clients instead of deleting their call history.
+- Use a permanent Client_ID to link source clients, follow-up records and call history. Do not rely on row number or client name as a permanent key.
+- Store dates consistently and display them in Asia/Kolkata timezone.
+- Keep source-owned A:J fields read-only in the CRM.
+
+END OF WORKBOOK ANALYSIS

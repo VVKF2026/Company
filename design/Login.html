@@ -1,0 +1,264 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Vijay Vallabh Knitfab Mini CRM</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="7530b00a84975f52===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-navy': '#102A43',
+        'on-brand-navy': '#FFFFFF',
+        'brand-navy-muted': '#19324B',
+        'on-brand-navy-muted': '#D1E4FF',
+        'accent-blue': '#1D4ED8',
+        'on-accent-blue': '#FFFFFF',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#00152A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#102A43',
+        'light-on-primary-container': '#E9F1FF',
+        'light-secondary': '#565F6B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D8E0EF',
+        'light-on-secondary-container': '#141C26',
+        'light-tertiary': '#49607C',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#D1E4FF',
+        'light-on-tertiary-container': '#011D35',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF9FB',
+        'light-on-background': '#1B1C1E',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#DBD9DC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F3F5',
+        'light-surface-container': '#EFEDF0',
+        'light-surface-container-high': '#E9E8EA',
+        'light-surface-container-highest': '#E3E2E4',
+        'light-on-surface': '#1B1C1E',
+        'light-surface-variant': '#E0E2EA',
+        'light-on-surface-variant': '#43474D',
+        'light-outline': '#74777E',
+        'light-outline-variant': '#C3C6CE',
+        'light-inverse-surface': '#2F3032',
+        'light-inverse-on-surface': '#F2F0F3',
+        'light-inverse-primary': '#B0C9E8',
+        'dark-primary': '#B0C9E8',
+        'dark-on-primary': '#19324B',
+        'dark-primary-container': '#102A43',
+        'dark-on-primary-container': '#E9F1FF',
+        'dark-secondary': '#BEC7D5',
+        'dark-on-secondary': '#29313C',
+        'dark-secondary-container': '#3F4753',
+        'dark-on-secondary-container': '#E9F1FF',
+        'dark-tertiary': '#95ADCC',
+        'dark-on-tertiary': '#011D35',
+        'dark-tertiary-container': '#19324B',
+        'dark-on-tertiary-container': '#D1E4FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121315',
+        'dark-on-background': '#E3E2E4',
+        'dark-surface': '#121315',
+        'dark-surface-dim': '#121315',
+        'dark-surface-bright': '#38393B',
+        'dark-surface-container-lowest': '#0D0E10',
+        'dark-surface-container-low': '#1B1C1E',
+        'dark-surface-container': '#1F2022',
+        'dark-surface-container-high': '#292A2C',
+        'dark-surface-container-highest': '#343537',
+        'dark-on-surface': '#E3E2E4',
+        'dark-surface-variant': '#43474D',
+        'dark-on-surface-variant': '#C3C6CE',
+        'dark-outline': '#8D9198',
+        'dark-outline-variant': '#43474D',
+        'dark-inverse-surface': '#E3E2E4',
+        'dark-inverse-on-surface': '#2F3032',
+        'dark-inverse-primary': '#49607C',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Mulish:wght@600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col justify-center items-center px-4 py-8">
+    <main class="w-full max-w-md flex flex-col gap-6">
+      <!-- Brand Header -->
+      <div class="flex flex-col items-center text-center gap-3">
+        <div class="w-12 h-12 rounded-md bg-brand-navy text-on-brand-navy flex items-center justify-center font-headline text-headline-sm tracking-tight">
+          VVK
+        </div>
+        <div class="flex flex-col gap-1">
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Vijay Vallabh Knitfab</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">Client Follow-up Tracker &amp; Mini CRM</p>
+        </div>
+      </div>
+
+      <!-- Login Card -->
+      <section class="bg-light-surface border border-light-outline-variant rounded-md p-6 sm:p-8 flex flex-col gap-6">
+        <header class="flex flex-col gap-1">
+          <div class="flex items-center gap-2">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"></path>
+              <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.03v3.14C3.04 21.18 7.21 24 12 24Z"></path>
+              <path fill="#FBBC05" d="M5.03 14.04c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.18H1.03C.37 7.5 0 9 0 11.68s.37 4.18 1.03 5.5l4-3.14Z"></path>
+              <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.04 2.82 1.03 6.82l4 3.14c.98-2.94 3.73-5.21 6.97-5.21Z"></path>
+            </svg>
+            <h2 class="font-headline text-headline-md text-light-on-surface">Choose a Google account</h2>
+          </div>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Select your Vijay Vallabh Knitfab Google Workspace account to continue.</p>
+        </header>
+
+        <!-- Google Account List -->
+        <div class="flex flex-col border border-light-outline-variant rounded-md divide-y divide-light-outline-variant overflow-hidden" role="list" aria-label="Google accounts">
+          <a href="../crm-dashboard/CrmDashboard.html" role="listitem" class="flex items-center justify-between gap-3 px-4 py-3 bg-light-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-full bg-brand-navy text-on-brand-navy flex items-center justify-center font-label text-label-md shrink-0">RM</div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-label text-label-lg text-light-on-surface truncate">Rajesh Mehta</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant truncate">rajesh@vvk-knitfab.in</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant shrink-0" aria-hidden="true">arrow_forward</span>
+          </a>
+
+          <a href="../crm-dashboard/CrmDashboard.html" role="listitem" class="flex items-center justify-between gap-3 px-4 py-3 bg-light-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-full bg-info-container text-on-info-container flex items-center justify-center font-label text-label-md shrink-0">PN</div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-label text-label-lg text-light-on-surface truncate">Priya Nair</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant truncate">priya@vvk-knitfab.in</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant shrink-0" aria-hidden="true">arrow_forward</span>
+          </a>
+
+          <a href="../crm-dashboard/CrmDashboard.html" role="listitem" class="flex items-center justify-between gap-3 px-4 py-3 bg-light-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center font-label text-label-md shrink-0">VS</div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-label text-label-lg text-light-on-surface truncate">Vikram Shah</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant truncate">vikram@vvk-knitfab.in</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant shrink-0" aria-hidden="true">arrow_forward</span>
+          </a>
+
+          <a href="../crm-dashboard/CrmDashboard.html" role="listitem" class="flex items-center justify-between gap-3 px-4 py-3 bg-light-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center font-label text-label-md shrink-0">AJ</div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-label text-label-lg text-light-on-surface truncate">Ananya Joshi</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant truncate">ananya@vvk-knitfab.in</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant shrink-0" aria-hidden="true">arrow_forward</span>
+          </a>
+        </div>
+
+        <a href="../crm-dashboard/CrmDashboard.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full inline-flex items-center justify-center gap-2.5 px-4 py-2.5 rounded bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-blue transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+          <span data-design-text-token="label-lg">Use another Google account</span>
+        </a>
+
+        <!-- Sheet Sync Notice -->
+        <div class="pt-4 border-t border-light-outline-variant flex items-start gap-2.5">
+          <span class="material-symbols-outlined text-[18px] text-success shrink-0 mt-0.5" aria-hidden="true">verified_user</span>
+          <p class="font-body text-body-sm text-light-on-surface-variant">
+            Connected to <span class="font-mono text-mono-sm text-light-on-surface">VVK_Client_Tracker_2026</span>. Master columns <span class="font-mono text-mono-sm text-light-on-surface">A:J</span> remain read-only; follow-up columns <span class="font-mono text-mono-sm text-light-on-surface">K:T</span> sync automatically.
+          </p>
+        </div>
+      </section>
+
+      <footer class="text-center">
+        <p class="font-body text-body-sm text-light-on-surface-variant">
+          Vijay Vallabh Knitfab · Internal Account Follow-up System
+        </p>
+      </footer>
+    </main>
+  </div>
+
+
+</body></html>

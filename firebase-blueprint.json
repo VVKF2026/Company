@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "CRM team member account with server-enforced RBAC role and assigned owner mapping.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "initials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "role": { "type": "string", "enum": ["Admin", "Manager", "Salesperson"] },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "initials", "role", "ownerName", "status", "createdAt", "updatedAt"]
+    },
+    "ClientMaster": {
+      "title": "ClientMaster",
+      "description": "Source-owned client master record synchronized read-only from Google Sheets Columns A:J.",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sr": { "type": "string", "maxLength": 32 },
+        "clientName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "tier": { "type": "string", "enum": ["A", "B", "C"] },
+        "owner": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "ownerEmail": { "type": "string", "maxLength": 254 },
+        "contactPerson": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "cityState": { "type": "string", "maxLength": 120 },
+        "clientType": {
+          "type": "string",
+          "enum": ["Brand", "Wholesaler", "Exporter", "Retailer", "Institutional / Uniform", "Agent / Buying house", "Other"]
+        },
+        "lastOrderDate": { "type": "string", "maxLength": 20 },
+        "lastOrderValue": { "type": "number" },
+        "archived": { "type": "boolean" },
+        "isSample": { "type": "boolean" },
+        "sourceRowHash": { "type": "string", "maxLength": 64 },
+        "syncedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clientId", "sr", "clientName", "tier", "owner", "ownerEmail", "contactPerson", "phone", "cityState", "clientType", "lastOrderDate", "lastOrderValue", "archived", "isSample", "sourceRowHash", "syncedAt", "createdAt", "updatedAt"]
+    },
+    "ClientFollowup": {
+      "title": "ClientFollowup",
+      "description": "CRM-managed current follow-up snapshot per client (Columns K:O, S).",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "owner": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "ownerEmail": { "type": "string", "maxLength": 254 },
+        "tier": { "type": "string", "enum": ["A", "B", "C"] },
+        "lastContactDate": { "type": "string", "maxLength": 20 },
+        "lastCallOutcome": { "type": "string", "maxLength": 80 },
+        "nextAction": { "type": "string", "maxLength": 500 },
+        "suggestedFollowUpDate": { "type": "string", "maxLength": 20 },
+        "nextFollowUpDate": { "type": "string", "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "startupCallDone": { "type": "boolean" },
+        "startupCallDate": { "type": "string", "maxLength": 20 },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clientId", "owner", "ownerEmail", "tier", "lastContactDate", "lastCallOutcome", "nextAction", "suggestedFollowUpDate", "nextFollowUpDate", "notes", "startupCallDone", "startupCallDate", "updatedByUid", "updatedAt"]
+    },
+    "CallLog": {
+      "title": "CallLog",
+      "description": "Append-only historical interaction record created on every call or touchpoint.",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "tier": { "type": "string", "enum": ["A", "B", "C"] },
+        "owner": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "ownerEmail": { "type": "string", "maxLength": 254 },
+        "callDate": { "type": "string", "minLength": 10, "maxLength": 20 },
+        "callTimestampIst": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "callType": {
+          "type": "string",
+          "enum": ["Startup call", "Follow-up call", "Visit", "Video call", "WhatsApp / Email"]
+        },
+        "outcome": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "discussionSummary": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "nextAction": { "type": "string", "maxLength": 500 },
+        "suggestedFollowUpDate": { "type": "string", "maxLength": 20 },
+        "nextFollowUpDate": { "type": "string", "maxLength": 20 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdByEmail": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["logId", "clientId", "clientName", "tier", "owner", "ownerEmail", "callDate", "callTimestampIst", "callType", "outcome", "discussionSummary", "nextAction", "suggestedFollowUpDate", "nextFollowUpDate", "createdByUid", "createdByEmail", "createdAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global workbook sync settings, tier cadence rules, and outcome follow-up rules.",
+      "type": "object",
+      "properties": {
+        "spreadsheetId": { "type": "string", "maxLength": 128 },
+        "spreadsheetName": { "type": "string", "maxLength": 200 },
+        "sheetTabName": { "type": "string", "maxLength": 120 },
+        "lastSyncAt": { "type": "string", "maxLength": 40 },
+        "lastSyncStatus": { "type": "string", "enum": ["never", "success", "error"] },
+        "lastSyncMessage": { "type": "string", "maxLength": 500 },
+        "tierCadenceDays": { "type": "object" },
+        "outcomeRules": { "type": "array" },
+        "dailyDigestEnabled": { "type": "boolean" },
+        "highlightCadenceExceeded": { "type": "boolean" },
+        "allowAuthorizedNoDateException": { "type": "boolean" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["spreadsheetId", "spreadsheetName", "sheetTabName", "lastSyncAt", "lastSyncStatus", "lastSyncMessage", "tierCadenceDays", "outcomeRules", "dailyDigestEnabled", "highlightCadenceExceeded", "allowAuthorizedNoDateException", "updatedByUid", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative and sync audit trail.",
+      "type": "object",
+      "properties": {
+        "auditId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "entityType": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "entityId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "details": { "type": "string", "maxLength": 1500 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["auditId", "action", "entityType", "entityId", "details", "actorUid", "actorEmail", "createdAt"]
+    },
+    "SyncRun": {
+      "title": "SyncRun",
+      "description": "Historical log of Google Sheets synchronization runs.",
+      "type": "object",
+      "properties": {
+        "syncId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "spreadsheetId": { "type": "string", "maxLength": 128 },
+        "sheetTabName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["success", "error"] },
+        "addedCount": { "type": "number" },
+        "updatedCount": { "type": "number" },
+        "archivedCount": { "type": "number" },
+        "skippedSampleCount": { "type": "number" },
+        "errorMessage": { "type": "string", "maxLength": 500 },
+        "triggeredByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "triggeredByEmail": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["syncId", "spreadsheetId", "sheetTabName", "status", "addedCount", "updatedCount", "archivedCount", "skippedSampleCount", "errorMessage", "triggeredByUid", "triggeredByEmail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles and RBAC roles."
+    },
+    "/clients_master/{clientId}": {
+      "schema": { "$ref": "#/entities/ClientMaster" },
+      "description": "Source-owned Google Sheets Columns A:J per permanent Client_ID."
+    },
+    "/client_followups/{clientId}": {
+      "schema": { "$ref": "#/entities/ClientFollowup" },
+      "description": "CRM-managed current follow-up snapshot per permanent Client_ID."
+    },
+    "/call_logs/{logId}": {
+      "schema": { "$ref": "#/entities/CallLog" },
+      "description": "Append-only chronological call interaction logs."
+    },
+    "/app_settings/{docId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Application configuration, tier cadence, and follow-up outcome rules."
+    },
+    "/audit_logs/{auditId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable audit logs for admin edits, role updates, and sheet syncs."
+    },
+    "/sync_runs/{syncId}": {
+      "schema": { "$ref": "#/entities/SyncRun" },
+      "description": "Google Sheets sync history."
+    }
+  }
+}

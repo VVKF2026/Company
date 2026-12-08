@@ -1,0 +1,557 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRM Dashboard — Vijay Vallabh Knitfab Mini CRM</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="7530b00a84975f52===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-navy': '#102A43',
+        'on-brand-navy': '#FFFFFF',
+        'brand-navy-muted': '#19324B',
+        'on-brand-navy-muted': '#D1E4FF',
+        'accent-blue': '#1D4ED8',
+        'on-accent-blue': '#FFFFFF',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#00152A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#102A43',
+        'light-on-primary-container': '#E9F1FF',
+        'light-secondary': '#565F6B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D8E0EF',
+        'light-on-secondary-container': '#141C26',
+        'light-tertiary': '#49607C',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#D1E4FF',
+        'light-on-tertiary-container': '#011D35',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF9FB',
+        'light-on-background': '#1B1C1E',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#DBD9DC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F3F5',
+        'light-surface-container': '#EFEDF0',
+        'light-surface-container-high': '#E9E8EA',
+        'light-surface-container-highest': '#E3E2E4',
+        'light-on-surface': '#1B1C1E',
+        'light-surface-variant': '#E0E2EA',
+        'light-on-surface-variant': '#43474D',
+        'light-outline': '#74777E',
+        'light-outline-variant': '#C3C6CE',
+        'light-inverse-surface': '#2F3032',
+        'light-inverse-on-surface': '#F2F0F3',
+        'light-inverse-primary': '#B0C9E8',
+        'dark-primary': '#B0C9E8',
+        'dark-on-primary': '#19324B',
+        'dark-primary-container': '#102A43',
+        'dark-on-primary-container': '#E9F1FF',
+        'dark-secondary': '#BEC7D5',
+        'dark-on-secondary': '#29313C',
+        'dark-secondary-container': '#3F4753',
+        'dark-on-secondary-container': '#E9F1FF',
+        'dark-tertiary': '#95ADCC',
+        'dark-on-tertiary': '#011D35',
+        'dark-tertiary-container': '#19324B',
+        'dark-on-tertiary-container': '#D1E4FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121315',
+        'dark-on-background': '#E3E2E4',
+        'dark-surface': '#121315',
+        'dark-surface-dim': '#121315',
+        'dark-surface-bright': '#38393B',
+        'dark-surface-container-lowest': '#0D0E10',
+        'dark-surface-container-low': '#1B1C1E',
+        'dark-surface-container': '#1F2022',
+        'dark-surface-container-high': '#292A2C',
+        'dark-surface-container-highest': '#343537',
+        'dark-on-surface': '#E3E2E4',
+        'dark-surface-variant': '#43474D',
+        'dark-on-surface-variant': '#C3C6CE',
+        'dark-outline': '#8D9198',
+        'dark-outline-variant': '#43474D',
+        'dark-inverse-surface': '#E3E2E4',
+        'dark-inverse-on-surface': '#2F3032',
+        'dark-inverse-primary': '#49607C',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Mulish:wght@600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Mobile Drawer Backdrop -->
+    <div id="mobile-backdrop" onclick="toggleDrawer(false)" class="fixed inset-0 bg-light-on-surface/40 z-30 hidden lg:hidden"></div>
+
+    <!-- Navy Sidebar -->
+    <aside id="app-sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-60 min-h-screen bg-brand-navy text-on-brand-navy flex flex-col justify-between shrink-0 -translate-x-full lg:translate-x-0 transition-transform duration-surface-enter ease-surface-enter">
+      <div class="flex flex-col">
+        <!-- Brand -->
+        <div class="h-16 px-4 flex items-center justify-between border-b border-brand-navy-muted">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded bg-light-surface text-brand-navy flex items-center justify-center font-headline text-label-lg font-bold">VVK</div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-on-brand-navy leading-tight">Vijay Vallabh</span>
+              <span class="font-body text-label-sm text-on-brand-navy-muted">Knitfab Mini CRM</span>
+            </div>
+          </div>
+          <button type="button" onclick="toggleDrawer(false)" aria-label="Close navigation" class="lg:hidden p-1 text-on-brand-navy-muted hover:text-on-brand-navy">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <!-- Navigation -->
+        <nav aria-label="Primary" class="p-3 flex flex-col gap-1">
+          <a href="../crm-dashboard/CrmDashboard.html" aria-current="page" class="flex items-center gap-3 px-3 py-2 rounded bg-brand-navy-muted text-on-brand-navy font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+            <span>CRM Dashboard</span>
+          </a>
+          <a href="../daily-call-list/DailyCallList.html" class="flex items-center justify-between px-3 py-2 rounded text-on-brand-navy-muted hover:bg-brand-navy-muted/60 hover:text-on-brand-navy font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">phone_in_talk</span>
+              <span>Daily Call List</span>
+            </span>
+            <span class="px-1.5 py-0.5 rounded-full bg-light-error text-light-on-error font-mono text-label-sm tabular-nums">23</span>
+          </a>
+          <a href="../client-master/ClientMaster.html" class="flex items-center gap-3 px-3 py-2 rounded text-on-brand-navy-muted hover:bg-brand-navy-muted/60 hover:text-on-brand-navy font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">table_chart</span>
+            <span>Client Master</span>
+          </a>
+          <a href="../follow-up-calendar/FollowUpCalendar.html" class="flex items-center gap-3 px-3 py-2 rounded text-on-brand-navy-muted hover:bg-brand-navy-muted/60 hover:text-on-brand-navy font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+            <span>Follow-up Calendar</span>
+          </a>
+          <a href="../log-interaction/LogInteraction.html" class="flex items-center gap-3 px-3 py-2 rounded text-on-brand-navy-muted hover:bg-brand-navy-muted/60 hover:text-on-brand-navy font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_call</span>
+            <span>Log Interaction</span>
+          </a>
+          <a href="../call-history/CallHistory.html" class="flex items-center gap-3 px-3 py-2 rounded text-on-brand-navy-muted hover:bg-brand-navy-muted/60 hover:text-on-brand-navy font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">history</span>
+            <span>Call History</span>
+          </a>
+          <a href="../reports/Reports.html" class="flex items-center gap-3 px-3 py-2 rounded text-on-brand-navy-muted hover:bg-brand-navy-muted/60 hover:text-on-brand-navy font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span>Reports</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-3 px-3 py-2 rounded text-on-brand-navy-muted hover:bg-brand-navy-muted/60 hover:text-on-brand-navy font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+            <span>Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- User Footer -->
+      <div class="p-3 border-t border-brand-navy-muted flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-full bg-brand-navy-muted text-on-brand-navy flex items-center justify-center font-label text-label-md shrink-0">RM</div>
+          <div class="flex flex-col min-w-0">
+            <span class="font-label text-label-md text-on-brand-navy truncate">Rajesh Mehta</span>
+            <span class="font-body text-label-sm text-on-brand-navy-muted truncate">Account Lead</span>
+          </div>
+        </div>
+        <a href="../login/Login.html" aria-label="Sign out" class="p-1.5 rounded text-on-brand-navy-muted hover:bg-brand-navy-muted hover:text-on-brand-navy">
+          <span class="material-symbols-outlined text-[18px]">logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="h-16 bg-light-surface border-b border-light-outline-variant px-4 lg:px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="toggleDrawer(true)" aria-label="Open navigation" class="lg:hidden p-1.5 rounded border border-light-outline-variant text-light-on-surface">
+            <span class="material-symbols-outlined text-[20px]">menu</span>
+          </button>
+          <div>
+            <h1 class="font-headline text-headline-sm sm:text-headline-md text-light-on-surface whitespace-nowrap">CRM Dashboard</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-mono text-label-sm">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">sync</span>
+            <span>Sheet Synced · 2m ago</span>
+          </span>
+          <a href="../log-interaction/LogInteraction.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md sm:text-label-lg hover:bg-brand-navy transition-colors duration-state-change whitespace-nowrap shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>
+            <span data-design-text-token="label-lg">Log interaction</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="p-4 lg:p-6 flex flex-col gap-6 max-w-7xl w-full mx-auto">
+        <!-- 6 KPI Cards -->
+        <section aria-label="Follow-up overview metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface border border-light-outline-variant rounded-md p-4 flex flex-col justify-between gap-2 h-full">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Total clients</h2>
+              <span class="material-symbols-outlined text-[18px] text-light-tertiary" aria-hidden="true">groups</span>
+            </header>
+            <div>
+              <p class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">248</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Active in Sheet A:J</p>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface border border-light-outline-variant rounded-md p-4 flex flex-col justify-between gap-2 h-full">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Startup call progress</h2>
+              <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">task_alt</span>
+            </header>
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-baseline justify-between">
+                <p class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">78%</p>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">194/248</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+                <div class="h-full bg-success rounded-full" style="width: 78%;"></div>
+              </div>
+            </div>
+          </article>
+
+          <a href="../daily-call-list/DailyCallList.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-light-surface border border-light-outline-variant rounded-md p-4 flex flex-col justify-between gap-2 h-full hover:border-light-error transition-colors duration-state-change">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-md text-light-error" data-design-text-token="label-md">Overdue follow-ups</h2>
+              <span class="material-symbols-outlined text-[18px] text-light-error" aria-hidden="true">warning</span>
+            </header>
+            <div>
+              <p class="font-headline text-headline-lg text-light-error tabular-nums" data-design-text-token="headline-lg">14</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Past scheduled date</p>
+            </div>
+          </a>
+
+          <a href="../daily-call-list/DailyCallList.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-light-surface border border-light-outline-variant rounded-md p-4 flex flex-col justify-between gap-2 h-full hover:border-warning transition-colors duration-state-change">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-md text-warning" data-design-text-token="label-md">Due today</h2>
+              <span class="material-symbols-outlined text-[18px] text-warning" aria-hidden="true">today</span>
+            </header>
+            <div>
+              <p class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">9</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">06 Dec 2026 queue</p>
+            </div>
+          </a>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface border border-light-outline-variant rounded-md p-4 flex flex-col justify-between gap-2 h-full">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Upcoming follow-ups</h2>
+              <span class="material-symbols-outlined text-[18px] text-info" aria-hidden="true">event_upcoming</span>
+            </header>
+            <div>
+              <p class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">62</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Next 7 days</p>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface border border-light-outline-variant rounded-md p-4 flex flex-col justify-between gap-2 h-full">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Never contacted</h2>
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">person_off</span>
+            </header>
+            <div>
+              <p class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">18</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Needs startup call</p>
+            </div>
+          </article>
+        </section>
+
+        <!-- Charts Row: Tier-wise & Owner-wise -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+          <!-- Tier-wise Distribution -->
+          <article class="bg-light-surface border border-light-outline-variant rounded-md p-5 flex flex-col gap-5 h-full">
+            <header class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="font-headline text-headline-sm text-light-on-surface">Tier-wise client follow-up</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Clients grouped by Sheet Col E (Tier) and follow-up health</p>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-light-surface-container text-light-on-surface-variant font-mono text-label-sm">248 total</span>
+            </header>
+
+            <div class="flex flex-col gap-4">
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between text-body-sm">
+                  <span class="font-label text-label-md text-light-on-surface">Tier A · Strategic Mills (7-day cadence)</span>
+                  <span class="font-mono text-mono-sm text-light-on-surface tabular-nums">64 clients · 6 overdue</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-light-surface-container-low overflow-hidden flex">
+                  <div class="bg-success h-full" style="width: 72%;" title="On track"></div>
+                  <div class="bg-warning h-full" style="width: 18%;" title="Due today"></div>
+                  <div class="bg-light-error h-full" style="width: 10%;" title="Overdue"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between text-body-sm">
+                  <span class="font-label text-label-md text-light-on-surface">Tier B · Regular Garmenters (14-day cadence)</span>
+                  <span class="font-mono text-mono-sm text-light-on-surface tabular-nums">112 clients · 5 overdue</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-light-surface-container-low overflow-hidden flex">
+                  <div class="bg-success h-full" style="width: 78%;" title="On track"></div>
+                  <div class="bg-warning h-full" style="width: 14%;" title="Due today"></div>
+                  <div class="bg-light-error h-full" style="width: 8%;" title="Overdue"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between text-body-sm">
+                  <span class="font-label text-label-md text-light-on-surface">Tier C · Seasonal Buyers (30-day cadence)</span>
+                  <span class="font-mono text-mono-sm text-light-on-surface tabular-nums">72 clients · 3 overdue</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-light-surface-container-low overflow-hidden flex">
+                  <div class="bg-success h-full" style="width: 82%;" title="On track"></div>
+                  <div class="bg-warning h-full" style="width: 12%;" title="Due today"></div>
+                  <div class="bg-light-error h-full" style="width: 6%;" title="Overdue"></div>
+                </div>
+              </div>
+            </div>
+
+            <footer class="pt-3 border-t border-light-outline-variant flex flex-wrap items-center gap-4 text-body-sm text-light-on-surface-variant">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-success"></span>On track</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-warning"></span>Due today / Soon</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-light-error"></span>Overdue / Exceeded</span>
+            </footer>
+          </article>
+
+          <!-- Owner-wise Workload Chart -->
+          <article class="bg-light-surface border border-light-outline-variant rounded-md p-5 flex flex-col gap-5 h-full">
+            <header class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="font-headline text-headline-sm text-light-on-surface">Owner-wise follow-up load</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Assigned accounts and pending calls per owner</p>
+              </div>
+              <a href="../reports/Reports.html" class="font-label text-label-md text-accent-blue hover:underline">Full report</a>
+            </header>
+
+            <div class="flex flex-col gap-4">
+              <div class="grid grid-cols-[110px_1fr_72px] items-center gap-3">
+                <span class="font-label text-label-md text-light-on-surface truncate">Rajesh Mehta</span>
+                <div class="w-full h-3 rounded-full bg-light-surface-container-low overflow-hidden flex">
+                  <div class="bg-brand-navy h-full" style="width: 78%;"></div>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface text-right tabular-nums">78 / 6 due</span>
+              </div>
+
+              <div class="grid grid-cols-[110px_1fr_72px] items-center gap-3">
+                <span class="font-label text-label-md text-light-on-surface truncate">Priya Nair</span>
+                <div class="w-full h-3 rounded-full bg-light-surface-container-low overflow-hidden flex">
+                  <div class="bg-brand-navy h-full" style="width: 66%;"></div>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface text-right tabular-nums">66 / 5 due</span>
+              </div>
+
+              <div class="grid grid-cols-[110px_1fr_72px] items-center gap-3">
+                <span class="font-label text-label-md text-light-on-surface truncate">Vikram Shah</span>
+                <div class="w-full h-3 rounded-full bg-light-surface-container-low overflow-hidden flex">
+                  <div class="bg-brand-navy h-full" style="width: 58%;"></div>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface text-right tabular-nums">58 / 7 due</span>
+              </div>
+
+              <div class="grid grid-cols-[110px_1fr_72px] items-center gap-3">
+                <span class="font-label text-label-md text-light-on-surface truncate">Ananya Joshi</span>
+                <div class="w-full h-3 rounded-full bg-light-surface-container-low overflow-hidden flex">
+                  <div class="bg-brand-navy h-full" style="width: 46%;"></div>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface text-right tabular-nums">46 / 5 due</span>
+              </div>
+            </div>
+
+            <footer class="pt-3 border-t border-light-outline-variant flex items-center justify-between text-body-sm text-light-on-surface-variant">
+              <span>23 total calls requiring action today</span>
+              <a href="../daily-call-list/DailyCallList.html" class="font-label text-label-md text-accent-blue hover:underline">Open Daily Call List</a>
+            </footer>
+          </article>
+        </section>
+
+        <!-- Priority Action Queue Table -->
+        <section class="bg-light-surface border border-light-outline-variant rounded-md overflow-hidden">
+          <header class="px-5 py-4 border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-headline text-headline-sm text-light-on-surface">Priority follow-ups</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Overdue and due-today accounts synced from Tracker Columns K:T</p>
+            </div>
+            <a href="../daily-call-list/DailyCallList.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low">
+              <span>View all 23</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+            </a>
+          </header>
+
+          <div class="w-full overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <tr>
+                  <th scope="col" class="px-4 py-2.5 font-label text-label-md text-light-on-surface-variant">ID (A)</th>
+                  <th scope="col" class="px-4 py-2.5 font-label text-label-md text-light-on-surface-variant">Client name (B)</th>
+                  <th scope="col" class="px-4 py-2.5 font-label text-label-md text-light-on-surface-variant">Tier (E)</th>
+                  <th scope="col" class="px-4 py-2.5 font-label text-label-md text-light-on-surface-variant">Owner (G)</th>
+                  <th scope="col" class="px-4 py-2.5 font-label text-label-md text-light-on-surface">Status (M)</th>
+                  <th scope="col" class="px-4 py-2.5 font-label text-label-md text-light-on-surface">Next follow-up (N)</th>
+                  <th scope="col" class="px-4 py-2.5 font-label text-label-md text-light-on-surface text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant">
+                <tr class="hover:bg-light-surface-container-low/60 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-light-on-surface-variant bg-light-surface-container-low/40">VVK-104</td>
+                  <td class="px-4 py-3">
+                    <a href="../client-profile/ClientProfile.html" class="font-label text-label-lg text-light-on-surface hover:text-accent-blue hover:underline">Arvind Knitwear Pvt. Ltd.</a>
+                    <div class="font-body text-body-sm text-light-on-surface-variant">Tirupur, TN · Suresh Babu</div>
+                  </td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">Tier A</span></td>
+                  <td class="px-4 py-3 font-body text-body-md text-light-on-surface-variant">Rajesh Mehta</td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">Overdue</span></td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-light-error tabular-nums">04 Dec 2026</td>
+                  <td class="px-4 py-3 text-right">
+                    <a href="../log-interaction/LogInteraction.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-navy">Log call</a>
+                  </td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low/60 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-light-on-surface-variant bg-light-surface-container-low/40">VVK-112</td>
+                  <td class="px-4 py-3">
+                    <a href="../client-profile/ClientProfile.html" class="font-label text-label-lg text-light-on-surface hover:text-accent-blue hover:underline">KPR Mill Apparel Division</a>
+                    <div class="font-body text-body-sm text-light-on-surface-variant">Coimbatore, TN · Meenakshi R.</div>
+                  </td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">Tier A</span></td>
+                  <td class="px-4 py-3 font-body text-body-md text-light-on-surface-variant">Rajesh Mehta</td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Due today</span></td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-light-on-surface tabular-nums">06 Dec 2026</td>
+                  <td class="px-4 py-3 text-right">
+                    <a href="../log-interaction/LogInteraction.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-navy">Log call</a>
+                  </td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low/60 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-light-on-surface-variant bg-light-surface-container-low/40">VVK-118</td>
+                  <td class="px-4 py-3">
+                    <a href="../client-profile/ClientProfile.html" class="font-label text-label-lg text-light-on-surface hover:text-accent-blue hover:underline">Shahi Exports Unit-4</a>
+                    <div class="font-body text-body-sm text-light-on-surface-variant">Bengaluru, KA · Karthik Rao</div>
+                  </td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">Tier A</span></td>
+                  <td class="px-4 py-3 font-body text-body-md text-light-on-surface-variant">Priya Nair</td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Due today</span></td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-light-on-surface tabular-nums">06 Dec 2026</td>
+                  <td class="px-4 py-3 text-right">
+                    <a href="../log-interaction/LogInteraction.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-navy">Log call</a>
+                  </td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low/60 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-light-on-surface-variant bg-light-surface-container-low/40">VVK-150</td>
+                  <td class="px-4 py-3">
+                    <a href="../client-profile/ClientProfile.html" class="font-label text-label-lg text-light-on-surface hover:text-accent-blue hover:underline">Eastman Exports Global</a>
+                    <div class="font-body text-body-sm text-light-on-surface-variant">Tirupur, TN · Vignesh K.</div>
+                  </td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Tier B</span></td>
+                  <td class="px-4 py-3 font-body text-body-md text-light-on-surface-variant">Rajesh Mehta</td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">Overdue</span></td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-light-error tabular-nums">03 Dec 2026</td>
+                  <td class="px-4 py-3 text-right">
+                    <a href="../log-interaction/LogInteraction.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-navy">Log call</a>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleDrawer(open) {
+      const sidebar = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('mobile-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+  </script>
+
+
+</body></html>

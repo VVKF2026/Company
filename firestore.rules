@@ -1,0 +1,490 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Helpers (Phase 3)
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'info@vijayvallabhknitfab.com';
+    }
+
+    function userDocPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function userDocExists() {
+      return exists(userDocPath());
+    }
+
+    function userData() {
+      return get(userDocPath()).data;
+    }
+
+    function isActiveUser() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() && userDocExists() && userData().status == 'active'
+      );
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isActiveUser() && userData().role == 'Admin'
+      );
+    }
+
+    function isAdminOrManager() {
+      return isAdmin() || (
+        isActiveUser() && userData().role == 'Manager'
+      );
+    }
+
+    function isAssignedRecord(data) {
+      return isActiveUser() && (
+        data.ownerEmail == request.auth.token.email ||
+        (userDocExists() && data.owner == userData().ownerName)
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Phase 4)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'initials', 'role', 'ownerName', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'initials', 'role', 'ownerName', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4 &&
+        data.role in ['Admin', 'Manager', 'Salesperson'] &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
+        data.status in ['active', 'inactive'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidClientMaster(data) {
+      return data.keys().hasAll([
+          'clientId', 'sr', 'clientName', 'tier', 'owner', 'ownerEmail',
+          'contactPerson', 'phone', 'cityState', 'clientType',
+          'lastOrderDate', 'lastOrderValue', 'archived', 'isSample',
+          'sourceRowHash', 'syncedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'clientId', 'sr', 'clientName', 'tier', 'owner', 'ownerEmail',
+          'contactPerson', 'phone', 'cityState', 'clientType',
+          'lastOrderDate', 'lastOrderValue', 'archived', 'isSample',
+          'sourceRowHash', 'syncedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.clientId) &&
+        data.sr is string && data.sr.size() <= 32 &&
+        data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 200 &&
+        data.tier in ['A', 'B', 'C'] &&
+        data.owner is string && data.owner.size() >= 1 && data.owner.size() <= 100 &&
+        data.ownerEmail is string && data.ownerEmail.size() <= 254 &&
+        data.contactPerson is string && data.contactPerson.size() <= 120 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.cityState is string && data.cityState.size() <= 120 &&
+        data.clientType in [
+          'Brand', 'Wholesaler', 'Exporter', 'Retailer',
+          'Institutional / Uniform', 'Agent / Buying house', 'Other'
+        ] &&
+        data.lastOrderDate is string && data.lastOrderDate.size() <= 20 &&
+        (data.lastOrderValue is int || data.lastOrderValue is float) && data.lastOrderValue >= 0 &&
+        data.archived is bool &&
+        data.isSample is bool &&
+        data.sourceRowHash is string && data.sourceRowHash.size() <= 64 &&
+        data.syncedAt is timestamp &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidClientFollowup(data) {
+      return data.keys().hasAll([
+          'clientId', 'owner', 'ownerEmail', 'tier', 'lastContactDate',
+          'lastCallOutcome', 'nextAction', 'suggestedFollowUpDate',
+          'nextFollowUpDate', 'notes', 'startupCallDone', 'startupCallDate',
+          'updatedByUid', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'clientId', 'owner', 'ownerEmail', 'tier', 'lastContactDate',
+          'lastCallOutcome', 'nextAction', 'suggestedFollowUpDate',
+          'nextFollowUpDate', 'notes', 'startupCallDone', 'startupCallDate',
+          'updatedByUid', 'updatedAt'
+        ]) &&
+        isValidId(data.clientId) &&
+        data.owner is string && data.owner.size() >= 1 && data.owner.size() <= 100 &&
+        data.ownerEmail is string && data.ownerEmail.size() <= 254 &&
+        data.tier in ['A', 'B', 'C'] &&
+        data.lastContactDate is string && data.lastContactDate.size() <= 20 &&
+        data.lastCallOutcome is string && data.lastCallOutcome.size() <= 80 &&
+        data.nextAction is string && data.nextAction.size() <= 500 &&
+        data.suggestedFollowUpDate is string && data.suggestedFollowUpDate.size() <= 20 &&
+        data.nextFollowUpDate is string && data.nextFollowUpDate.size() <= 20 &&
+        data.notes is string && data.notes.size() <= 2000 &&
+        data.startupCallDone is bool &&
+        data.startupCallDate is string && data.startupCallDate.size() <= 20 &&
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCallLog(data) {
+      return data.keys().hasAll([
+          'logId', 'clientId', 'clientName', 'tier', 'owner', 'ownerEmail',
+          'callDate', 'callTimestampIst', 'callType', 'outcome',
+          'discussionSummary', 'nextAction', 'suggestedFollowUpDate',
+          'nextFollowUpDate', 'createdByUid', 'createdByEmail', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'logId', 'clientId', 'clientName', 'tier', 'owner', 'ownerEmail',
+          'callDate', 'callTimestampIst', 'callType', 'outcome',
+          'discussionSummary', 'nextAction', 'suggestedFollowUpDate',
+          'nextFollowUpDate', 'createdByUid', 'createdByEmail', 'createdAt'
+        ]) &&
+        isValidId(data.logId) &&
+        isValidId(data.clientId) &&
+        data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 200 &&
+        data.tier in ['A', 'B', 'C'] &&
+        data.owner is string && data.owner.size() >= 1 && data.owner.size() <= 100 &&
+        data.ownerEmail is string && data.ownerEmail.size() <= 254 &&
+        data.callDate is string && data.callDate.size() >= 10 && data.callDate.size() <= 20 &&
+        data.callTimestampIst is string && data.callTimestampIst.size() >= 1 && data.callTimestampIst.size() <= 40 &&
+        data.callType in ['Startup call', 'Follow-up call', 'Visit', 'Video call', 'WhatsApp / Email'] &&
+        data.outcome is string && data.outcome.size() >= 1 && data.outcome.size() <= 80 &&
+        data.discussionSummary is string && data.discussionSummary.size() >= 1 && data.discussionSummary.size() <= 2000 &&
+        data.nextAction is string && data.nextAction.size() <= 500 &&
+        data.suggestedFollowUpDate is string && data.suggestedFollowUpDate.size() <= 20 &&
+        data.nextFollowUpDate is string && data.nextFollowUpDate.size() <= 20 &&
+        data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+        data.createdByEmail is string && data.createdByEmail.size() >= 3 && data.createdByEmail.size() <= 254 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAppSettings(data) {
+      return data.keys().hasAll([
+          'spreadsheetId', 'spreadsheetName', 'sheetTabName', 'lastSyncAt',
+          'lastSyncStatus', 'lastSyncMessage', 'tierCadenceDays', 'outcomeRules',
+          'dailyDigestEnabled', 'highlightCadenceExceeded',
+          'allowAuthorizedNoDateException', 'updatedByUid', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'spreadsheetId', 'spreadsheetName', 'sheetTabName', 'lastSyncAt',
+          'lastSyncStatus', 'lastSyncMessage', 'tierCadenceDays', 'outcomeRules',
+          'dailyDigestEnabled', 'highlightCadenceExceeded',
+          'allowAuthorizedNoDateException', 'updatedByUid', 'updatedAt'
+        ]) &&
+        data.spreadsheetId is string && data.spreadsheetId.size() <= 128 &&
+        data.spreadsheetName is string && data.spreadsheetName.size() <= 200 &&
+        data.sheetTabName is string && data.sheetTabName.size() <= 120 &&
+        data.lastSyncAt is string && data.lastSyncAt.size() <= 40 &&
+        data.lastSyncStatus in ['never', 'success', 'error'] &&
+        data.lastSyncMessage is string && data.lastSyncMessage.size() <= 500 &&
+        data.tierCadenceDays is map &&
+        data.tierCadenceDays.keys().hasAll(['A', 'B', 'C']) &&
+        data.tierCadenceDays.keys().hasOnly(['A', 'B', 'C']) &&
+        data.tierCadenceDays.A is int && data.tierCadenceDays.A >= 1 && data.tierCadenceDays.A <= 365 &&
+        data.tierCadenceDays.B is int && data.tierCadenceDays.B >= 1 && data.tierCadenceDays.B <= 365 &&
+        data.tierCadenceDays.C is int && data.tierCadenceDays.C >= 1 && data.tierCadenceDays.C <= 365 &&
+        data.outcomeRules is list && data.outcomeRules.size() >= 1 && data.outcomeRules.size() <= 20 &&
+        data.outcomeRules[0] is map &&
+        data.dailyDigestEnabled is bool &&
+        data.highlightCadenceExceeded is bool &&
+        data.allowAuthorizedNoDateException is bool &&
+        data.updatedByUid is string && data.updatedByUid.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'auditId', 'action', 'entityType', 'entityId', 'details',
+          'actorUid', 'actorEmail', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'auditId', 'action', 'entityType', 'entityId', 'details',
+          'actorUid', 'actorEmail', 'createdAt'
+        ]) &&
+        isValidId(data.auditId) &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+        data.entityType is string && data.entityType.size() >= 1 && data.entityType.size() <= 64 &&
+        data.entityId is string && data.entityId.size() >= 1 && data.entityId.size() <= 64 &&
+        data.details is string && data.details.size() <= 1500 &&
+        data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+        data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 254 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSyncRun(data) {
+      return data.keys().hasAll([
+          'syncId', 'spreadsheetId', 'sheetTabName', 'status', 'addedCount',
+          'updatedCount', 'archivedCount', 'skippedSampleCount', 'errorMessage',
+          'triggeredByUid', 'triggeredByEmail', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'syncId', 'spreadsheetId', 'sheetTabName', 'status', 'addedCount',
+          'updatedCount', 'archivedCount', 'skippedSampleCount', 'errorMessage',
+          'triggeredByUid', 'triggeredByEmail', 'createdAt'
+        ]) &&
+        isValidId(data.syncId) &&
+        data.spreadsheetId is string && data.spreadsheetId.size() <= 128 &&
+        data.sheetTabName is string && data.sheetTabName.size() <= 120 &&
+        data.status in ['success', 'error'] &&
+        data.addedCount is int && data.addedCount >= 0 &&
+        data.updatedCount is int && data.updatedCount >= 0 &&
+        data.archivedCount is int && data.archivedCount >= 0 &&
+        data.skippedSampleCount is int && data.skippedSampleCount >= 0 &&
+        data.errorMessage is string && data.errorMessage.size() <= 500 &&
+        data.triggeredByUid is string && data.triggeredByUid.size() >= 1 && data.triggeredByUid.size() <= 128 &&
+        data.triggeredByEmail is string && data.triggeredByEmail.size() >= 3 && data.triggeredByEmail.size() <= 254 &&
+        data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    // Startup connection verification doc
+    match /test/connection {
+      allow get: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Users & Roles (PII isolated to owner or Admin/Manager)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (
+        (isSignedIn() && request.auth.uid == userId) ||
+        isAdminOrManager()
+      );
+      allow list: if isAdminOrManager();
+
+      allow create: if isValidId(userId) &&
+        isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (isBootstrappedAdmin() && incoming().role == 'Admin' && incoming().status == 'active') ||
+          (incoming().role == 'Salesperson' && incoming().status == 'active')
+        );
+
+      allow update: if isValidId(userId) &&
+        isSignedIn() &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'initials', 'role', 'ownerName', 'status', 'updatedAt'])
+          ) ||
+          (
+            request.auth.uid == userId &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'initials', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // Clients Master (Read-only A:J source fields; Admin-only write via Sheet Sync)
+    match /clients_master/{clientId} {
+      allow get: if isValidId(clientId) && (
+        isAdminOrManager() || isAssignedRecord(existing())
+      );
+      allow list: if isAdminOrManager() || (
+        isActiveUser() && (
+          resource.data.ownerEmail == request.auth.token.email ||
+          (userDocExists() && resource.data.owner == userData().ownerName)
+        )
+      );
+
+      allow create: if isValidId(clientId) &&
+        isAdmin() &&
+        isValidClientMaster(incoming()) &&
+        incoming().clientId == clientId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().syncedAt == request.time;
+
+      allow update: if isValidId(clientId) &&
+        isAdmin() &&
+        isValidClientMaster(incoming()) &&
+        incoming().clientId == existing().clientId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().syncedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'sr', 'clientName', 'tier', 'owner', 'ownerEmail',
+          'contactPerson', 'phone', 'cityState', 'clientType',
+          'lastOrderDate', 'lastOrderValue', 'archived', 'isSample',
+          'sourceRowHash', 'syncedAt', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // Client Follow-ups (CRM-managed K:O, S per clientId)
+    match /client_followups/{clientId} {
+      allow get: if isValidId(clientId) && (
+        isAdminOrManager() || isAssignedRecord(existing())
+      );
+      allow list: if isAdminOrManager() || (
+        isActiveUser() && (
+          resource.data.ownerEmail == request.auth.token.email ||
+          (userDocExists() && resource.data.owner == userData().ownerName)
+        )
+      );
+
+      allow create: if isValidId(clientId) &&
+        isActiveUser() &&
+        isValidClientFollowup(incoming()) &&
+        incoming().clientId == clientId &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/clients_master/$(clientId)) &&
+        (isAdminOrManager() || isAssignedRecord(incoming()));
+
+      allow update: if isValidId(clientId) &&
+        isActiveUser() &&
+        isValidClientFollowup(incoming()) &&
+        incoming().clientId == existing().clientId &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'owner', 'ownerEmail', 'tier', 'lastContactDate', 'lastCallOutcome',
+              'nextAction', 'suggestedFollowUpDate', 'nextFollowUpDate', 'notes',
+              'startupCallDone', 'startupCallDate', 'updatedByUid', 'updatedAt'
+            ])
+          ) ||
+          (
+            (isAdminOrManager() || isAssignedRecord(existing())) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'lastContactDate', 'lastCallOutcome', 'nextAction',
+              'suggestedFollowUpDate', 'nextFollowUpDate', 'notes',
+              'startupCallDone', 'startupCallDate', 'updatedByUid', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // Call Logs (Append-only for normal users; Admin-only correction/deletion with audit)
+    match /call_logs/{logId} {
+      allow get: if isValidId(logId) && (
+        isAdminOrManager() || isAssignedRecord(existing()) || existing().createdByUid == request.auth.uid
+      );
+      allow list: if isAdminOrManager() || (
+        isActiveUser() && (
+          resource.data.ownerEmail == request.auth.token.email ||
+          (userDocExists() && resource.data.owner == userData().ownerName) ||
+          resource.data.createdByUid == request.auth.uid
+        )
+      );
+
+      allow create: if isValidId(logId) &&
+        isActiveUser() &&
+        isValidCallLog(incoming()) &&
+        incoming().logId == logId &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdByEmail == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/clients_master/$(incoming().clientId)) &&
+        existsAfter(/databases/$(database)/documents/client_followups/$(incoming().clientId)) &&
+        (isAdminOrManager() || isAssignedRecord(incoming()));
+
+      allow update: if isValidId(logId) &&
+        isAdmin() &&
+        isValidCallLog(incoming()) &&
+        incoming().logId == existing().logId &&
+        incoming().clientId == existing().clientId &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdByEmail == existing().createdByEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'callType', 'outcome', 'discussionSummary', 'nextAction',
+          'suggestedFollowUpDate', 'nextFollowUpDate'
+        ]);
+
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    // App Settings & Rules (Readable by active team; writable by Admin only)
+    match /app_settings/{docId} {
+      allow get: if isValidId(docId) && isActiveUser();
+      allow list: if isActiveUser();
+
+      allow create, update: if isValidId(docId) &&
+        isAdmin() &&
+        isValidAppSettings(incoming()) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // Audit Logs (Immutable once created)
+    match /audit_logs/{auditId} {
+      allow get: if isValidId(auditId) && isAdminOrManager();
+      allow list: if isAdminOrManager();
+
+      allow create: if isValidId(auditId) &&
+        isActiveUser() &&
+        isValidAuditLog(incoming()) &&
+        incoming().auditId == auditId &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().actorEmail == request.auth.token.email &&
+        incoming().createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    // Sync Runs (Read by Admin/Manager; created by Admin)
+    match /sync_runs/{syncId} {
+      allow get: if isValidId(syncId) && isAdminOrManager();
+      allow list: if isAdminOrManager();
+
+      allow create: if isValidId(syncId) &&
+        isAdmin() &&
+        isValidSyncRun(incoming()) &&
+        incoming().syncId == syncId &&
+        incoming().triggeredByUid == request.auth.uid &&
+        incoming().triggeredByEmail == request.auth.token.email &&
+        incoming().createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Vijay Vallabh Knitfab Mini CRM",
+  "description": "Client follow-up tracker and mini CRM for Vijay Vallabh Knitfab managing Sheet Master (A:J) and CRM Follow-up Tracker (K:T).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
