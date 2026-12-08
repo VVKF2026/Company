@@ -49,6 +49,14 @@ export const ClientMasterPage: React.FC = () => {
     return Array.from(s).sort();
   }, [clients]);
 
+  const clientNaturalOrderMap = useMemo(() => {
+    const map = new Map<string, number>();
+    clients.forEach((c, idx) => {
+      map.set(c.clientId, idx + 1);
+    });
+    return map;
+  }, [clients]);
+
   const filteredClients = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = clients.filter((c) => {
@@ -65,7 +73,8 @@ export const ClientMasterPage: React.FC = () => {
         }
       }
       if (q) {
-        const hay = `${c.sr} ${c.clientId} ${c.clientName} ${c.contactPerson} ${c.phone} ${c.cityState} ${c.clientType}`.toLowerCase();
+        const naturalOrder = clientNaturalOrderMap.get(c.clientId) ?? '';
+        const hay = `${naturalOrder} ${c.sr} ${c.clientId} ${c.clientName} ${c.contactPerson} ${c.phone} ${c.cityState} ${c.clientType}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -74,13 +83,9 @@ export const ClientMasterPage: React.FC = () => {
     return [...list].sort((a, b) => {
       let cmp = 0;
       if (sortField === 'sr') {
-        const numA = Number(a.sr);
-        const numB = Number(b.sr);
-        if (Number.isFinite(numA) && Number.isFinite(numB)) {
-          cmp = numA - numB;
-        } else {
-          cmp = a.sr.localeCompare(b.sr);
-        }
+        const orderA = clientNaturalOrderMap.get(a.clientId) ?? 0;
+        const orderB = clientNaturalOrderMap.get(b.clientId) ?? 0;
+        cmp = orderA - orderB;
       } else if (sortField === 'clientName') {
         cmp = a.clientName.localeCompare(b.clientName);
       } else if (sortField === 'tier') {
@@ -105,6 +110,7 @@ export const ClientMasterPage: React.FC = () => {
     search,
     sortField,
     sortAsc,
+    clientNaturalOrderMap,
   ]);
 
   const totalPages = Math.max(1, Math.ceil(filteredClients.length / pageSize));
@@ -369,16 +375,18 @@ export const ClientMasterPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-light-outline-variant">
-              {pageItems.map((c) => (
-                <tr
-                  key={c.clientId}
-                  className={`hover:bg-light-surface-container-low/50 transition-colors ${
-                    c.archived ? 'opacity-65' : ''
-                  }`}
-                >
-                  <td className="px-3 py-2.5 font-mono text-mono-sm text-light-on-surface-variant bg-light-surface-container-low/40 whitespace-nowrap tabular-nums">
-                    {c.sr || '—'}
-                  </td>
+              {pageItems.map((c, index) => {
+                const displayRefNumber = startIdx + index + 1;
+                return (
+                  <tr
+                    key={c.clientId}
+                    className={`hover:bg-light-surface-container-low/50 transition-colors ${
+                      c.archived ? 'opacity-65' : ''
+                    }`}
+                  >
+                    <td className="px-3 py-2.5 font-mono text-mono-sm text-light-on-surface-variant bg-light-surface-container-low/40 whitespace-nowrap tabular-nums">
+                      {displayRefNumber}
+                    </td>
                   <td className="px-3 py-2.5 bg-light-surface-container-low/40">
                     <div className="flex items-center gap-2">
                       <button
@@ -468,7 +476,8 @@ export const ClientMasterPage: React.FC = () => {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
               {pageItems.length === 0 && (
                 <tr>
                   <td colSpan={11} className="px-4 py-10 text-center font-body text-body-md text-light-on-surface-variant">

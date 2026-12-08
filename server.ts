@@ -1388,10 +1388,10 @@ async function startServer() {
 
     const lines = [
       headers.map(escapeCsvCell).join(','),
-      ...clients.map((c) =>
+      ...clients.map((c, idx) =>
         [
           c.clientId,
-          c.sr,
+          c.sr || String(idx + 1),
           c.clientName,
           `Tier ${c.tier}`,
           c.owner,

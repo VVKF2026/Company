@@ -28,7 +28,7 @@ export const DailyCallListPage: React.FC = () => {
       if (selectedOwner !== 'ALL' && c.owner !== selectedOwner) return false;
       if (selectedTier !== 'ALL' && c.tier !== selectedTier) return false;
       if (q) {
-        const hay = `${c.clientName} ${c.contactPerson} ${c.phone} ${c.cityState} ${c.sr}`.toLowerCase();
+        const hay = `${c.callListNumber ?? ''} ${c.clientName} ${c.contactPerson} ${c.phone} ${c.cityState} ${c.sr}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;

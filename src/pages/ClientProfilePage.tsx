@@ -12,6 +12,15 @@ export const ClientProfilePage: React.FC = () => {
     [clients, selectedClientId]
   );
 
+  const clientIndex = useMemo(
+    () => clients.findIndex((c) => c.clientId === client?.clientId),
+    [clients, client?.clientId]
+  );
+
+  const displayRefNumber = client
+    ? (client.sr && client.sr.trim()) || (clientIndex >= 0 ? `${clientIndex + 1}` : '1')
+    : '—';
+
   const [notesDraft, setNotesDraft] = useState(client?.notes ?? '');
   const [savingNotes, setSavingNotes] = useState(false);
 
@@ -110,8 +119,8 @@ export const ClientProfilePage: React.FC = () => {
 
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
             <div>
-              <dt className="font-label text-label-sm text-light-on-surface-variant">Client Code</dt>
-              <dd className="font-mono text-mono-sm text-light-on-surface">{client.sr || '—'}</dd>
+              <dt className="font-label text-label-sm text-light-on-surface-variant">Reference #</dt>
+              <dd className="font-mono text-mono-sm text-light-on-surface">{displayRefNumber}</dd>
             </div>
             <div>
               <dt className="font-label text-label-sm text-light-on-surface-variant">Client Tier</dt>

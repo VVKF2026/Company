@@ -135,9 +135,9 @@ export const LogInteractionPage: React.FC = () => {
                   onChange={(e) => setClientId(e.target.value)}
                   className="w-full rounded border border-light-outline-variant bg-light-surface px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary"
                 >
-                  {activeClients.map((c) => (
+                  {activeClients.map((c, idx) => (
                     <option key={c.clientId} value={c.clientId}>
-                      {c.sr ? `${c.sr} · ` : ''}
+                      {(c.sr && c.sr.trim()) ? `${c.sr.trim()} · ` : `${idx + 1} · `}
                       {c.clientName} ({c.owner})
                     </option>
                   ))}
