@@ -1454,6 +1454,21 @@ async function startServer() {
     });
   });
 
+  // Dedicated tutorial PDF direct download route
+  app.get('/api/tutorial/pdf', (_req: Request, res: Response) => {
+    const pdfPath = path.resolve('public', 'Vijay_Vallabh_CRM_User_Tutorial_Guide.pdf');
+    if (fs.existsSync(pdfPath)) {
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader(
+        'Content-Disposition',
+        'attachment; filename="Vijay_Vallabh_CRM_User_Tutorial_Guide.pdf"'
+      );
+      res.sendFile(pdfPath);
+    } else {
+      res.status(404).send('Tutorial PDF not found.');
+    }
+  });
+
   // Vite dev middleware vs production static serving
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {

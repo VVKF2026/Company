@@ -11,6 +11,7 @@ import { LoginPage } from './pages/LoginPage';
 import { LogInteractionPage } from './pages/LogInteractionPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { TutorialPage } from './pages/TutorialPage';
 import { UsersRolesPage } from './pages/UsersRolesPage';
 
 const CrmRouter: React.FC = () => {
@@ -54,6 +55,8 @@ const CrmRouter: React.FC = () => {
       return <UsersRolesPage />;
     case 'settings':
       return <SettingsPage />;
+    case 'tutorial':
+      return <TutorialPage />;
     default:
       return <CrmDashboardPage />;
   }

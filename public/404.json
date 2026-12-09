@@ -1,0 +1,4 @@
+{
+  "error": "API route not found on static hosting. Use serverless client operations.",
+  "status": 404
+}

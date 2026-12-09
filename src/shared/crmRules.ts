@@ -837,3 +837,81 @@ export function escapeCsvCell(value: string | number | boolean | null | undefine
   }
   return safe;
 }
+
+export function evaluateInteractionPayload(payload: {
+  callDate?: string;
+  callType?: string;
+  outcome?: string;
+  discussionSummary?: string;
+  nextAction?: string;
+  nextFollowUpDate?: string;
+  allowAuthorizedNoDateException?: boolean;
+  outcomeRules?: OutcomeRule[];
+}): {
+  valid: boolean;
+  errors: string[];
+  callDate: string;
+  callTimestampIst: string;
+  suggestedFollowUpDate: string;
+  suggestedNextAction: string;
+  defaultDays: number;
+} {
+  const todayIst = getTodayIstIso();
+  const callDate =
+    payload.callDate && isValidIsoDate(payload.callDate) ? payload.callDate : todayIst;
+  const callType = String(payload.callType ?? '').trim();
+  const outcome = String(payload.outcome ?? '').trim();
+  const discussionSummary = String(payload.discussionSummary ?? '').trim();
+  const nextAction = String(payload.nextAction ?? '').trim();
+  const nextFollowUpDate = String(payload.nextFollowUpDate ?? '').trim();
+  const allowNoDateException = Boolean(payload.allowAuthorizedNoDateException);
+  const rules =
+    Array.isArray(payload.outcomeRules) && payload.outcomeRules.length > 0
+      ? payload.outcomeRules
+      : DEFAULT_OUTCOME_RULES;
+
+  const { defaultDays, suggestedFollowUpDate, suggestedNextAction } = computeSuggestedFollowUp(
+    callDate,
+    outcome,
+    rules
+  );
+
+  const errors: string[] = [];
+  if (!CALL_TYPES.includes(callType as (typeof CALL_TYPES)[number])) {
+    errors.push('Select a valid Call Type.');
+  }
+  if (!outcome) {
+    errors.push('Select a Call Outcome.');
+  }
+  if (!discussionSummary) {
+    errors.push('Discussion Summary is required.');
+  }
+  if (!nextAction) {
+    errors.push('Next Action is required before completing a call.');
+  }
+  if (!allowNoDateException && !nextFollowUpDate) {
+    errors.push(
+      'Next Follow-up Date is required ("No call ends without a Next Action and a Next Follow-up Date").'
+    );
+  }
+  if (nextFollowUpDate && !isValidIsoDate(nextFollowUpDate)) {
+    errors.push('Next Follow-up Date must be a valid YYYY-MM-DD date.');
+  }
+  if (
+    outcome.toLowerCase() === 'callback requested' &&
+    nextFollowUpDate &&
+    nextFollowUpDate < todayIst
+  ) {
+    errors.push('Callback promised date cannot be in the past.');
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    callDate,
+    callTimestampIst: formatIstTimestamp(new Date()),
+    defaultDays,
+    suggestedFollowUpDate,
+    suggestedNextAction,
+  };
+}

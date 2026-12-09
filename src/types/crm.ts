@@ -57,7 +57,8 @@ export type PageRoute =
   | 'call-history'
   | 'reports'
   | 'users-roles'
-  | 'settings';
+  | 'settings'
+  | 'tutorial';
 
 export interface UserProfile {
   uid: string;

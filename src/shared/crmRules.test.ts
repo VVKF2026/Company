@@ -9,6 +9,7 @@ import {
   diffDaysIso,
   escapeCsvCell,
   evaluateClientFollowUp,
+  evaluateInteractionPayload,
   extractSpreadsheetId,
   getTodayIstIso,
 } from './crmRules';
@@ -274,5 +275,34 @@ describe('VVK CRM Business Rules (Asia/Kolkata)', () => {
     expect(preview.newClients[0].clientName).toBe('Real Textile Client');
     expect(preview.newClients.some((c) => c.clientName.toLowerCase().includes('customer name'))).toBe(false);
     expect(preview.newClients.some((c) => c.clientName.toLowerCase().includes('client name'))).toBe(false);
+  });
+
+  it('evaluates interaction payload in-memory without network dependency', () => {
+    const validResult = evaluateInteractionPayload({
+      callDate: '2026-12-09',
+      callType: 'Follow-up call',
+      outcome: 'Interested - sample/quote needed',
+      discussionSummary: 'Client requested 200m fabric sample',
+      nextAction: 'Dispatch shade card',
+      nextFollowUpDate: '2026-12-12',
+    });
+
+    expect(validResult.valid).toBe(true);
+    expect(validResult.errors).toHaveLength(0);
+    expect(validResult.defaultDays).toBe(3);
+    expect(validResult.suggestedFollowUpDate).toBe('2026-12-12');
+    expect(validResult.callTimestampIst).toBeDefined();
+
+    const invalidResult = evaluateInteractionPayload({
+      callDate: '2026-12-09',
+      callType: 'Invalid Call Type',
+      outcome: '',
+      discussionSummary: '',
+      nextAction: '',
+      nextFollowUpDate: '',
+    });
+
+    expect(invalidResult.valid).toBe(false);
+    expect(invalidResult.errors.length).toBeGreaterThanOrEqual(4);
   });
 });

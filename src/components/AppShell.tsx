@@ -53,6 +53,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       ? [{ id: 'users-roles' as PageRoute, label: 'Users & Audit', icon: 'manage_accounts' }]
       : []),
     { id: 'settings', label: 'Settings & Sync', icon: 'settings' },
+    { id: 'tutorial', label: 'Tutorial & Guide', icon: 'menu_book' },
   ];
 
   const isNavActive = (itemRoute: PageRoute) => {
@@ -222,6 +223,17 @@ export const AppShell: React.FC<AppShellProps> = ({
                   key
                 </span>
                 <span>Reconnect Google Sheets</span>
+              </button>
+            )}
+            {route !== 'tutorial' && (
+              <button
+                type="button"
+                onClick={() => navigate('tutorial')}
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors"
+                title="Open System Tutorial & PDF Guide"
+              >
+                <span className="material-symbols-outlined text-[16px]">menu_book</span>
+                <span>Tutorial &amp; PDF</span>
               </button>
             )}
             {headerRight}
