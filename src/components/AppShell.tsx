@@ -31,9 +31,16 @@ export const AppShell: React.FC<AppShellProps> = ({
     needsSheetsReauth,
     reconnectGoogleSheets,
     dataLoading,
+    settings,
+    syncStatus,
+    syncSummary,
+    nextSyncCountdown,
+    runOneClickSync,
+    clearSyncSummary,
   } = useCrm();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  const isAdmin = currentUser?.role === 'Admin';
   const isPrivileged = currentUser?.role === 'Admin' || currentUser?.role === 'Manager';
 
   const navItems: { id: PageRoute; label: string; icon: string; badge?: number }[] = [
@@ -143,6 +150,44 @@ export const AppShell: React.FC<AppShellProps> = ({
               );
             })}
           </nav>
+
+          {/* Admin 1-Click Sync Quick Action */}
+          {isAdmin && (
+            <div className="px-3 pt-2 pb-1 border-t border-brand-navy-muted/50 mt-1">
+              <button
+                type="button"
+                disabled={syncStatus === 'syncing'}
+                onClick={() => void runOneClickSync({ interactive: true })}
+                className="w-full flex items-center justify-between px-3 py-2 rounded bg-brand-navy-muted/70 text-on-brand-navy border border-on-brand-navy-muted/20 font-label text-label-sm hover:bg-brand-navy-muted transition-colors text-left"
+                title={
+                  settings.autoSyncEnabled
+                    ? `1-Click Google Sheets Sync (Auto-Sync ON · Next check ${nextSyncCountdown || '~15m'})`
+                    : '1-Click Google Sheets Sync'
+                }
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <span
+                    className={`material-symbols-outlined text-[18px] shrink-0 ${
+                      syncStatus === 'syncing' ? 'animate-spin text-accent-blue' : ''
+                    }`}
+                  >
+                    sync
+                  </span>
+                  <span className="truncate">{syncStatus === 'syncing' ? 'Syncing...' : 'Sync Now'}</span>
+                </span>
+                {settings.autoSyncEnabled && (
+                  <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-success/20 text-success shrink-0">
+                    AUTO
+                  </span>
+                )}
+              </button>
+              {settings.lastSyncAt && (
+                <div className="px-1 pt-1.5 text-[11px] font-mono text-on-brand-navy-muted truncate">
+                  Last: {settings.lastSyncAt.split('·')[0]?.trim()}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* User Footer */}
@@ -212,8 +257,48 @@ export const AppShell: React.FC<AppShellProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            {needsSheetsReauth && currentUser?.role === 'Admin' && (
+          <div className="flex items-center gap-2.5 shrink-0">
+            {/* Top Bar 1-Click Sync Now Button for Admin */}
+            {isAdmin && (
+              <button
+                type="button"
+                disabled={syncStatus === 'syncing'}
+                onClick={() => void runOneClickSync({ interactive: true })}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded font-label text-label-sm transition-colors whitespace-nowrap border shadow-xs ${
+                  syncStatus === 'syncing'
+                    ? 'bg-light-surface-container text-light-on-surface-variant border-light-outline-variant cursor-wait'
+                    : syncStatus === 'error'
+                    ? 'bg-light-error-container text-light-on-error-container border-light-error/40 hover:opacity-90'
+                    : 'bg-brand-navy text-on-brand-navy border-brand-navy hover:bg-brand-navy-muted'
+                }`}
+                title={
+                  settings.autoSyncEnabled
+                    ? `1-Click Google Sheets Sync (Auto-Sync ON · Next check ${nextSyncCountdown || '~15m'})`
+                    : '1-Click Google Sheets Sync'
+                }
+              >
+                <span
+                  className={`material-symbols-outlined text-[16px] ${
+                    syncStatus === 'syncing' ? 'animate-spin text-accent-blue' : ''
+                  }`}
+                  aria-hidden="true"
+                >
+                  sync
+                </span>
+                <span className="hidden sm:inline">
+                  {syncStatus === 'syncing' ? 'Syncing...' : 'Sync Now'}
+                </span>
+                <span className="sm:hidden">Sync</span>
+                {settings.autoSyncEnabled && (
+                  <span
+                    className="w-2 h-2 rounded-full bg-success ring-2 ring-light-surface shrink-0"
+                    title="Auto-Sync active (periodic 15 min check)"
+                  />
+                )}
+              </button>
+            )}
+
+            {needsSheetsReauth && isAdmin && (
               <button
                 type="button"
                 onClick={() => void reconnectGoogleSheets()}
@@ -222,14 +307,16 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   key
                 </span>
-                <span>Reconnect Google Sheets</span>
+                <span className="hidden sm:inline">Reconnect Google Sheets</span>
+                <span className="sm:hidden">Reconnect</span>
               </button>
             )}
+
             {route !== 'tutorial' && (
               <button
                 type="button"
                 onClick={() => navigate('tutorial')}
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors"
+                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors"
                 title="Open System Tutorial & PDF Guide"
               >
                 <span className="material-symbols-outlined text-[16px]">menu_book</span>
@@ -245,6 +332,110 @@ export const AppShell: React.FC<AppShellProps> = ({
           {children}
         </main>
       </div>
+
+      {/* 1-Click Sync Summary Dialog */}
+      {syncSummary && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={clearSyncSummary}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-light-on-surface/50 backdrop-blur-xs cursor-pointer"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-light-surface rounded-lg border border-light-outline-variant shadow-xl max-w-md w-full p-5 flex flex-col gap-4 animate-in fade-in zoom-in-95 duration-150 cursor-default"
+          >
+            <header className="flex items-center justify-between pb-3 border-b border-light-outline-variant">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-success-container text-on-success-container flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[18px]">cloud_done</span>
+                </div>
+                <div>
+                  <h3 className="font-headline text-title-md text-light-on-surface">
+                    Sync Summary
+                  </h3>
+                  <p className="font-mono text-label-sm text-light-on-surface-variant">
+                    {syncSummary.completedAtIst}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={clearSyncSummary}
+                aria-label="Close summary"
+                className="p-1 text-light-on-surface-variant hover:text-light-on-surface rounded"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </header>
+
+            <p className="font-body text-body-sm text-light-on-surface">
+              {syncSummary.message}
+            </p>
+
+            <div className="grid grid-cols-2 gap-2 text-center">
+              <div className="p-2.5 rounded bg-success-container/40 border border-success/30">
+                <span className="font-headline text-headline-sm text-success block">
+                  +{syncSummary.addedCount}
+                </span>
+                <span className="font-label text-label-sm text-light-on-surface">New Clients</span>
+              </div>
+              <div className="p-2.5 rounded bg-info-container/40 border border-accent-blue/30">
+                <span className="font-headline text-headline-sm text-accent-blue block">
+                  ~{syncSummary.updatedCount}
+                </span>
+                <span className="font-label text-label-sm text-light-on-surface">Updated</span>
+              </div>
+              <div className="p-2.5 rounded bg-light-surface-container border border-light-outline-variant">
+                <span className="font-headline text-headline-sm text-light-on-surface block">
+                  ={syncSummary.unchangedCount}
+                </span>
+                <span className="font-label text-label-sm text-light-on-surface-variant">Unchanged</span>
+              </div>
+              <div className="p-2.5 rounded bg-warning-container/40 border border-warning/30">
+                <span className="font-headline text-headline-sm text-warning block">
+                  -{syncSummary.archivedCount}
+                </span>
+                <span className="font-label text-label-sm text-light-on-surface">Archived</span>
+              </div>
+            </div>
+
+            {syncSummary.skippedSampleCount > 0 && (
+              <p className="font-body text-label-sm text-light-on-surface-variant bg-light-surface-container px-3 py-1.5 rounded">
+                Note: {syncSummary.skippedSampleCount} sample row(s) safely excluded from database.
+              </p>
+            )}
+
+            {syncSummary.error && (
+              <p className="font-body text-body-sm text-light-error bg-light-error-container/40 p-2.5 rounded border border-light-error">
+                {syncSummary.error}
+              </p>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-light-outline-variant">
+              {route !== 'client-master' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearSyncSummary();
+                    navigate('client-master');
+                  }}
+                  className="px-3.5 py-1.5 rounded border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low"
+                >
+                  View Client Master
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={clearSyncSummary}
+                className="px-4 py-1.5 rounded bg-brand-navy text-on-brand-navy font-label text-label-sm hover:bg-brand-navy-muted"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Feedback Toast */}
       {toastMessage && (
@@ -272,3 +463,4 @@ export const AppShell: React.FC<AppShellProps> = ({
     </div>
   );
 };
+

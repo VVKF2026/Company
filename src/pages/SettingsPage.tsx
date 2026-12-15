@@ -75,6 +75,12 @@ export const SettingsPage: React.FC = () => {
     commitSheetSync,
     saveSettings,
     showToast,
+    syncStatus,
+    syncSummary,
+    syncError: ctxSyncError,
+    nextSyncCountdown,
+    runOneClickSync,
+    clearSyncSummary,
   } = useCrm();
 
   const isAdmin = currentUser?.role === 'Admin';
@@ -90,6 +96,7 @@ export const SettingsPage: React.FC = () => {
   const [testResult, setTestResult] = useState<SpreadsheetTestResult | null>(null);
   const [preview, setPreview] = useState<SheetSyncPreview | null>(null);
   const [includeSampleRows, setIncludeSampleRows] = useState(false);
+  const [autoSyncEnabled, setAutoSyncEnabled] = useState(settings.autoSyncEnabled ?? true);
 
   // Track last applied server settings so user edits are never overwritten unexpectedly
   const lastAppliedSettingsRef = useRef<{ spreadsheetId: string; sheetTabName: string }>({
@@ -122,6 +129,7 @@ export const SettingsPage: React.FC = () => {
     if (settings.spreadsheetName) {
       setDetectedSpreadsheetName(settings.spreadsheetName);
     }
+    setAutoSyncEnabled(settings.autoSyncEnabled ?? true);
     setTierA(settings.tierCadenceDays.A);
     setTierB(settings.tierCadenceDays.B);
     setTierC(settings.tierCadenceDays.C);
@@ -137,6 +145,24 @@ export const SettingsPage: React.FC = () => {
       void refreshSheetsStatus(false);
     }
   }, [isAdmin, refreshSheetsStatus]);
+
+  const handleToggleAutoSync = async (enabled: boolean) => {
+    if (!isAdmin) return;
+    setAutoSyncEnabled(enabled);
+    try {
+      await saveSettings({
+        ...settings,
+        autoSyncEnabled: enabled,
+      });
+      showToast(
+        enabled
+          ? 'Automatic synchronization enabled (checks on CRM open and every 15 min).'
+          : 'Automatic synchronization turned off.'
+      );
+    } catch {
+      showToast('Failed to update auto-sync setting.');
+    }
+  };
 
   const persistSpreadsheetConfigIfChanged = async (
     spreadsheetIdOrUrl: string,
@@ -388,6 +414,8 @@ export const SettingsPage: React.FC = () => {
         dailyDigestEnabled: dailyDigest,
         highlightCadenceExceeded: highlightCadence,
         allowAuthorizedNoDateException: allowNoDateException,
+        autoSyncEnabled: autoSyncEnabled,
+        autoSyncIntervalMinutes: 15,
       });
     } finally {
       setSavingRules(false);
@@ -462,13 +490,215 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <AppShell title="Settings & Data Integration" headerRight={headerRight} maxWidthClass="max-w-5xl">
-      {/* Data Source Integration */}
+      {/* 1. Automated & 1-Click Synchronization */}
+      <section className="bg-light-surface border border-light-outline-variant rounded-md p-5 flex flex-col gap-4 shadow-xs">
+        <header className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-light-outline-variant">
+          <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="font-headline text-headline-sm text-light-on-surface">
+                Google Sheets Synchronization &amp; Automation
+              </h2>
+              <span
+                className={`px-2.5 py-0.5 rounded-full font-label text-label-sm inline-flex items-center gap-1.5 ${
+                  syncStatus === 'syncing'
+                    ? 'bg-info-container text-on-info-container'
+                    : syncStatus === 'error'
+                    ? 'bg-light-error-container text-light-on-error-container'
+                    : syncStatus === 'success'
+                    ? 'bg-success-container text-on-success-container'
+                    : 'bg-light-surface-container text-light-on-surface-variant'
+                }`}
+              >
+                <span
+                  className={`material-symbols-outlined text-[15px] ${
+                    syncStatus === 'syncing' ? 'animate-spin' : ''
+                  }`}
+                >
+                  {syncStatus === 'syncing'
+                    ? 'sync'
+                    : syncStatus === 'error'
+                    ? 'error'
+                    : syncStatus === 'success'
+                    ? 'check_circle'
+                    : 'cloud_sync'}
+                </span>
+                <span>
+                  {syncStatus === 'syncing'
+                    ? 'Syncing with Google Sheets...'
+                    : syncStatus === 'error'
+                    ? 'Sync Failed'
+                    : syncStatus === 'success'
+                    ? 'Sync Successful'
+                    : 'Ready / Idle'}
+                </span>
+              </span>
+            </div>
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              Synchronize client records directly from Google Sheets in 1 click or enable automatic periodic checks.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {isAdmin && (
+              <button
+                type="button"
+                disabled={syncStatus === 'syncing' || !settings.spreadsheetId}
+                onClick={() => void runOneClickSync({ interactive: true })}
+                className={`px-4 py-2 rounded font-label text-label-md transition-all inline-flex items-center gap-2 shadow-xs ${
+                  syncStatus === 'syncing'
+                    ? 'bg-light-surface-container text-light-on-surface-variant cursor-wait'
+                    : 'bg-brand-navy text-on-brand-navy hover:bg-brand-navy-muted'
+                }`}
+                title="1-Click synchronize latest records from Google Sheets"
+              >
+                <span
+                  className={`material-symbols-outlined text-[18px] ${
+                    syncStatus === 'syncing' ? 'animate-spin text-accent-blue' : ''
+                  }`}
+                >
+                  sync
+                </span>
+                <span>{syncStatus === 'syncing' ? 'Syncing...' : 'Sync Now (1-Click)'}</span>
+              </button>
+            )}
+          </div>
+        </header>
+
+        {/* Sync Controls & Auto-Sync Settings Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Auto-Sync Toggle Card */}
+          <div className="p-4 rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col justify-between gap-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="font-label text-label-md text-light-on-surface block">
+                  Automatic Synchronization
+                </span>
+                <span className="font-body text-body-sm text-light-on-surface-variant">
+                  Checks for Google Sheets updates when Admin opens the CRM and periodically every 15 minutes while CRM is open.
+                </span>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
+                <input
+                  type="checkbox"
+                  disabled={!isAdmin}
+                  checked={autoSyncEnabled}
+                  onChange={(e) => void handleToggleAutoSync(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-11 h-6 bg-light-outline-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-success"></div>
+              </label>
+            </div>
+
+            <div className="pt-2 border-t border-light-outline-variant/60 flex flex-wrap items-center justify-between text-label-sm font-mono text-light-on-surface-variant">
+              <span>
+                Status:{' '}
+                <strong className={autoSyncEnabled ? 'text-success' : 'text-light-on-surface-variant'}>
+                  {autoSyncEnabled ? 'ENABLED (Every 15 min)' : 'OFF'}
+                </strong>
+              </span>
+              {autoSyncEnabled && (
+                <span>
+                  Next check:{' '}
+                  <strong className="text-light-on-surface">
+                    {nextSyncCountdown || '~15m'}
+                  </strong>
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Sync Status & Info Card */}
+          <div className="p-4 rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col justify-between gap-2.5">
+            <div>
+              <span className="font-label text-label-md text-light-on-surface block">
+                Last Synchronization Status
+              </span>
+              <p className="font-mono text-mono-sm text-light-on-surface mt-1 truncate">
+                {settings.lastSyncAt ? settings.lastSyncAt : 'Never synchronized'}
+              </p>
+              <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5 line-clamp-2">
+                {settings.lastSyncMessage || 'No sync activity recorded yet.'}
+              </p>
+            </div>
+
+            <div className="pt-2 border-t border-light-outline-variant/60 flex flex-wrap items-center justify-between text-body-sm">
+              <span className="text-light-on-surface-variant">
+                Target Sheet:{' '}
+                <strong className="font-label text-light-on-surface">
+                  {detectedSpreadsheetName || settings.spreadsheetName || 'Details for CRM'}
+                </strong>
+              </span>
+              <span className="font-mono text-label-sm px-2 py-0.5 rounded bg-light-surface border border-light-outline-variant">
+                Tab: {sheetTabName || 'Details for CRM'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Sync Summary Result Banner (if just completed) */}
+        {syncSummary && (
+          <div className="p-3.5 rounded border border-success/40 bg-success-container/20 flex flex-col gap-2.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 font-label text-label-md text-light-on-surface">
+                <span className="material-symbols-outlined text-[18px] text-success">
+                  cloud_done
+                </span>
+                <span>Last 1-Click Sync Completed ({syncSummary.completedAtIst})</span>
+              </div>
+              <button
+                type="button"
+                onClick={clearSyncSummary}
+                className="text-light-on-surface-variant hover:text-light-on-surface text-label-sm font-label"
+              >
+                Dismiss
+              </button>
+            </div>
+            <p className="font-body text-body-sm text-light-on-surface">
+              {syncSummary.message}
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center pt-1">
+              <div className="p-2 rounded bg-light-surface border border-light-outline-variant">
+                <span className="font-headline text-headline-sm text-success block">+{syncSummary.addedCount}</span>
+                <span className="font-label text-label-sm text-light-on-surface-variant">New</span>
+              </div>
+              <div className="p-2 rounded bg-light-surface border border-light-outline-variant">
+                <span className="font-headline text-headline-sm text-accent-blue block">~{syncSummary.updatedCount}</span>
+                <span className="font-label text-label-sm text-light-on-surface-variant">Updated</span>
+              </div>
+              <div className="p-2 rounded bg-light-surface border border-light-outline-variant">
+                <span className="font-headline text-headline-sm text-light-on-surface block">={syncSummary.unchangedCount}</span>
+                <span className="font-label text-label-sm text-light-on-surface-variant">Unchanged</span>
+              </div>
+              <div className="p-2 rounded bg-light-surface border border-light-outline-variant">
+                <span className="font-headline text-headline-sm text-warning block">-{syncSummary.archivedCount}</span>
+                <span className="font-label text-label-sm text-light-on-surface-variant">Archived</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Technical Architecture Notice */}
+        <div className="p-3.5 rounded bg-light-surface-container border border-light-outline-variant/80 text-body-sm flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5 font-label text-label-sm text-light-on-surface">
+            <span className="material-symbols-outlined text-[16px] text-accent-blue">info</span>
+            <span>Zero-Cost Serverless Sync Architecture</span>
+          </div>
+          <p className="font-body text-label-sm text-light-on-surface-variant leading-relaxed">
+            Automatic synchronization runs while an Admin has this CRM open in a browser tab. To prevent duplicate database writes and preserve Firebase Spark free-tier quotas, the system checks for differences first and only executes writes when actual source cell changes occur.
+          </p>
+          <p className="font-body text-label-sm text-light-on-surface-variant leading-relaxed">
+            <strong>Unattended background sync (when browser is closed):</strong> Because Netlify is static hosting and paid Cloud Run is strictly disabled to avoid billing, browser timers sleep when all windows are closed. For 100% free background sync when your computer is off, you can install a free Google Apps Script onEdit trigger in your Google Sheet.
+          </p>
+        </div>
+      </section>
+
+      {/* 2. Advanced Source Connection & Manual Configuration */}
       <section className="bg-light-surface border border-light-outline-variant rounded-md p-5 flex flex-col gap-4">
         <header className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-light-outline-variant">
           <div className="flex flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="font-headline text-headline-sm text-light-on-surface">
-                Data Source Integration
+                Advanced Source Connection &amp; Tab Mapping
               </h2>
               <span className="px-2 py-0.5 rounded bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">
                 Google Sheets · Read-only Master Source

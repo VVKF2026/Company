@@ -52,6 +52,8 @@ import type {
   SheetSyncPreview,
   SpreadsheetTestResult,
   SyncRunDoc,
+  SyncStatusType,
+  SyncSummaryResult,
   UserProfile,
   UserRole,
   UserStatus,
@@ -240,6 +242,14 @@ interface CrmContextValue {
   ) => Promise<SyncRunDoc>;
 
   exportCsvReport: (clientsSubset: ClientViewModel[], reportName: string) => Promise<void>;
+
+  // Google Sheets Auto-Sync & 1-Click Sync
+  syncStatus: SyncStatusType;
+  syncSummary: SyncSummaryResult | null;
+  syncError: string | null;
+  nextSyncCountdown: string | null;
+  runOneClickSync: (options?: { silentIfUnchanged?: boolean; interactive?: boolean }) => Promise<SyncSummaryResult>;
+  clearSyncSummary: () => void;
 }
 
 const CrmContext = createContext<CrmContextValue | undefined>(undefined);
@@ -287,6 +297,20 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [auditLogs, setAuditLogs] = useState<AuditLogDoc[]>([]);
   const [syncRuns, setSyncRuns] = useState<SyncRunDoc[]>([]);
   const [settings, setSettings] = useState<AppSettingsDoc>(DEFAULT_APP_SETTINGS);
+
+  // Google Sheets Auto-Sync & 1-Click Sync state
+  const [syncStatus, setSyncStatus] = useState<SyncStatusType>('idle');
+  const [syncSummary, setSyncSummary] = useState<SyncSummaryResult | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [nextSyncCountdown, setNextSyncCountdown] = useState<string | null>(null);
+  const syncMutexRef = useRef<boolean>(false);
+  const nextSyncDueTimeRef = useRef<number | null>(null);
+  const hasRunInitialAutoSyncRef = useRef<boolean>(false);
+  const lastSyncTimestampRef = useRef<number>(0);
+
+  const clearSyncSummary = useCallback(() => {
+    setSyncSummary(null);
+  }, []);
 
   const todayIso = useMemo(() => getTodayIstIso(), []);
 
@@ -1325,6 +1349,365 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [showToast, todayIso]
   );
 
+  const runOneClickSync = useCallback(
+    async (options?: { silentIfUnchanged?: boolean; interactive?: boolean }): Promise<SyncSummaryResult> => {
+      const isInteractive = options?.interactive !== false;
+      const isSilent = Boolean(options?.silentIfUnchanged) || !isInteractive;
+      const nowIst = formatIstTimestamp(new Date());
+
+      // If background auto-sync, enforce a minimum 60-second cooldown between sync executions
+      if (!isInteractive && Date.now() - lastSyncTimestampRef.current < 60000) {
+        return {
+          addedCount: 0,
+          updatedCount: 0,
+          unchangedCount: masters.length,
+          archivedCount: 0,
+          skippedSampleCount: 0,
+          totalScanned: 0,
+          changed: false,
+          message: 'Auto-sync throttled.',
+          completedAtIst: nowIst,
+        };
+      }
+
+      if (syncMutexRef.current) {
+        return {
+          addedCount: 0,
+          updatedCount: 0,
+          unchangedCount: masters.length,
+          archivedCount: 0,
+          skippedSampleCount: 0,
+          totalScanned: 0,
+          changed: false,
+          message: 'Synchronization already in progress.',
+          completedAtIst: nowIst,
+        };
+      }
+
+      if (!currentUser || currentUser.role !== 'Admin') {
+        const msg = 'Only Admin users can synchronize Google Sheets data.';
+        if (isInteractive) {
+          setSyncStatus('error');
+          setSyncError(msg);
+          showToast(msg);
+        }
+        return {
+          addedCount: 0,
+          updatedCount: 0,
+          unchangedCount: masters.length,
+          archivedCount: 0,
+          skippedSampleCount: 0,
+          totalScanned: 0,
+          changed: false,
+          message: msg,
+          error: msg,
+          completedAtIst: nowIst,
+        };
+      }
+
+      const sheetId = extractSpreadsheetId(settings.spreadsheetId) || settings.spreadsheetId.trim();
+      if (!sheetId) {
+        const msg = 'No spreadsheet configured. Enter a Google Sheet URL in Settings.';
+        if (isInteractive) {
+          setSyncStatus('error');
+          setSyncError(msg);
+          showToast(msg);
+        }
+        return {
+          addedCount: 0,
+          updatedCount: 0,
+          unchangedCount: masters.length,
+          archivedCount: 0,
+          skippedSampleCount: 0,
+          totalScanned: 0,
+          changed: false,
+          message: msg,
+          error: msg,
+          completedAtIst: nowIst,
+        };
+      }
+
+      let token = clientAccessTokenRef.current;
+      if (!token) {
+        const stored = getStoredSheetsSession();
+        if (stored) {
+          token = stored.accessToken;
+          clientAccessTokenRef.current = stored.accessToken;
+        }
+      }
+
+      if (!token) {
+        const msg = 'Google Sheets authorization expired or missing. Please click Reconnect Google Sheets.';
+        setSheetsAuth((prev) => ({
+          ...prev,
+          connected: false,
+          status: 'expired',
+          message: msg,
+        }));
+        if (isInteractive) {
+          setSyncStatus('error');
+          setSyncError(msg);
+          showToast(msg);
+        }
+        return {
+          addedCount: 0,
+          updatedCount: 0,
+          unchangedCount: masters.length,
+          archivedCount: 0,
+          skippedSampleCount: 0,
+          totalScanned: 0,
+          changed: false,
+          message: msg,
+          error: msg,
+          completedAtIst: nowIst,
+        };
+      }
+
+      syncMutexRef.current = true;
+      lastSyncTimestampRef.current = Date.now();
+      setSyncStatus('syncing');
+      setSyncError(null);
+
+      try {
+        const effectiveTab = (settings.sheetTabName || 'Details for CRM').trim();
+        const range = `'${effectiveTab.replace(/'/g, "''")}'!A:J`;
+        const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${encodeURIComponent(range)}?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE`;
+
+        const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) {
+          if (res.status === 401) {
+            clearStoredSheetsSession();
+            clientAccessTokenRef.current = null;
+            const reauthMsg = 'Google Sheets authorization expired. Please click Reconnect Google Sheets.';
+            setSheetsAuth((prev) => ({
+              ...prev,
+              connected: false,
+              status: 'expired',
+              message: reauthMsg,
+            }));
+            setSyncStatus('error');
+            setSyncError(reauthMsg);
+            if (isInteractive) showToast(reauthMsg);
+            return {
+              addedCount: 0,
+              updatedCount: 0,
+              unchangedCount: masters.length,
+              archivedCount: 0,
+              skippedSampleCount: 0,
+              totalScanned: 0,
+              changed: false,
+              message: reauthMsg,
+              error: reauthMsg,
+              completedAtIst: nowIst,
+            };
+          }
+          const text = await res.text();
+          throw new Error(`Google Sheets API error (${res.status}): ${text.slice(0, 160)}`);
+        }
+
+        const data = await res.json();
+        const rawRows = (data.values || []) as string[][];
+
+        const preview = buildSheetSyncPreview({
+          spreadsheetId: sheetId,
+          spreadsheetName: settings.spreadsheetName || 'Google Spreadsheet',
+          sheetTabName: effectiveTab,
+          rawRows,
+          existingClients: masters,
+          users: teamUsers,
+        });
+
+        const hasChanges =
+          preview.newClients.length > 0 ||
+          preview.updatedClients.length > 0 ||
+          preview.toArchive.length > 0;
+
+        if (!hasChanges) {
+          // Source data unchanged: avoid unnecessary database writes!
+          const result: SyncSummaryResult = {
+            addedCount: 0,
+            updatedCount: 0,
+            unchangedCount: preview.unchangedCount,
+            archivedCount: 0,
+            skippedSampleCount: preview.sampleRows.length,
+            totalScanned: preview.totalRowsScanned,
+            changed: false,
+            message: `Google Sheets is already up to date (${preview.unchangedCount} clients unchanged, 0 changes detected).`,
+            completedAtIst: nowIst,
+          };
+          setSyncStatus('success');
+          // Only show popup modal if user clicked "Sync Now"
+          if (isInteractive) {
+            setSyncSummary(result);
+          }
+          setSyncError(null);
+
+          // Update in-memory timestamp for last check
+          setSettings((prev) => {
+            if (prev.lastSyncAt === nowIst && prev.lastSyncStatus === 'success') return prev;
+            return {
+              ...prev,
+              lastSyncAt: nowIst,
+              lastSyncStatus: 'success',
+              lastSyncMessage: `Checked at ${nowIst} · Source data up to date (${preview.unchangedCount} unchanged).`,
+            };
+          });
+
+          if (isInteractive && !isSilent) {
+            showToast(result.message);
+          }
+          return result;
+        }
+
+        // Apply changes atomically to Firestore
+        const existingMasterMap = new Map<string, ClientMasterDoc>();
+        masters.forEach((m) => existingMasterMap.set(m.clientId, m));
+
+        const { syncRun } = await commitSheetSyncBatch({
+          preview,
+          includeSampleRows: false,
+          existingMasterMap,
+          existingFollowupMap: followupsMap,
+          settings,
+          actor: currentUser,
+        });
+
+        await refreshAllData();
+
+        const successSummary: SyncSummaryResult = {
+          addedCount: syncRun.addedCount,
+          updatedCount: syncRun.updatedCount,
+          unchangedCount: preview.unchangedCount,
+          archivedCount: syncRun.archivedCount,
+          skippedSampleCount: syncRun.skippedSampleCount,
+          totalScanned: preview.totalRowsScanned,
+          changed: true,
+          message: `Synced ${syncRun.addedCount} new, ${syncRun.updatedCount} updated, ${syncRun.archivedCount} archived (${preview.unchangedCount} unchanged).`,
+          completedAtIst: nowIst,
+        };
+
+        setSyncStatus('success');
+        // Only show popup modal if user clicked "Sync Now"
+        if (isInteractive) {
+          setSyncSummary(successSummary);
+        }
+        setSyncError(null);
+        showToast(successSummary.message);
+        return successSummary;
+      } catch (err) {
+        const errorMsg = err instanceof Error ? err.message : 'Google Sheets synchronization failed.';
+        setSyncStatus('error');
+        setSyncError(errorMsg);
+        if (isInteractive) {
+          showToast(`Sync failed: ${errorMsg}`);
+        }
+        return {
+          addedCount: 0,
+          updatedCount: 0,
+          unchangedCount: masters.length,
+          archivedCount: 0,
+          skippedSampleCount: 0,
+          totalScanned: 0,
+          changed: false,
+          message: errorMsg,
+          error: errorMsg,
+          completedAtIst: nowIst,
+        };
+      } finally {
+        syncMutexRef.current = false;
+        if (settings.autoSyncEnabled) {
+          const intervalMs = Math.max(60000, (settings.autoSyncIntervalMinutes || 15) * 60 * 1000);
+          nextSyncDueTimeRef.current = Date.now() + intervalMs;
+        }
+        // Auto-reset status back to 'idle' after 3 seconds so button returns to normal
+        setTimeout(() => {
+          setSyncStatus((s) => (s === 'syncing' ? s : 'idle'));
+        }, 3000);
+      }
+    },
+    [
+      currentUser,
+      masters,
+      followupsMap,
+      settings.spreadsheetId,
+      settings.sheetTabName,
+      settings.spreadsheetName,
+      settings.autoSyncEnabled,
+      settings.autoSyncIntervalMinutes,
+      teamUsers,
+      refreshAllData,
+      showToast,
+    ]
+  );
+
+  const runOneClickSyncRef = useRef(runOneClickSync);
+  runOneClickSyncRef.current = runOneClickSync;
+
+  // Automatic Sync: On CRM open + periodic 15-minute background checking while Admin has CRM open
+  useEffect(() => {
+    if (!authReady || !currentUser || currentUser.role !== 'Admin') return;
+    if (!settings.autoSyncEnabled || !settings.spreadsheetId) return;
+
+    let cancelled = false;
+    const intervalMs = Math.max(60000, (settings.autoSyncIntervalMinutes || 15) * 60 * 1000);
+
+    nextSyncDueTimeRef.current = Date.now() + intervalMs;
+
+    // Check updates once on app open after 3s to allow initial data load to complete
+    let initialTimer: number | undefined;
+    if (!hasRunInitialAutoSyncRef.current) {
+      hasRunInitialAutoSyncRef.current = true;
+      initialTimer = window.setTimeout(() => {
+        if (!cancelled && !syncMutexRef.current) {
+          const stored = getStoredSheetsSession();
+          if (stored?.accessToken) {
+            console.info('[crm-sync] Automatic on-open sync check running...');
+            void runOneClickSyncRef.current({ interactive: false, silentIfUnchanged: true });
+          }
+        }
+      }, 3000);
+    }
+
+    // Periodic timer (every 15 min) while CRM is open in browser
+    const periodicInterval = window.setInterval(() => {
+      if (!cancelled && !syncMutexRef.current) {
+        const stored = getStoredSheetsSession();
+        if (stored?.accessToken) {
+          console.info('[crm-sync] Periodic auto-sync check running...');
+          void runOneClickSyncRef.current({ interactive: false, silentIfUnchanged: true });
+        }
+      }
+    }, intervalMs);
+
+    // Countdown updater (updates every 10s for the UI)
+    const countdownTimer = window.setInterval(() => {
+      if (!nextSyncDueTimeRef.current || !settings.autoSyncEnabled) {
+        setNextSyncCountdown(null);
+        return;
+      }
+      const msLeft = nextSyncDueTimeRef.current - Date.now();
+      if (msLeft <= 0) {
+        setNextSyncCountdown('Checking soon...');
+      } else {
+        const mins = Math.ceil(msLeft / 60000);
+        setNextSyncCountdown(`~${mins}m`);
+      }
+    }, 10000);
+
+    return () => {
+      cancelled = true;
+      if (initialTimer) window.clearTimeout(initialTimer);
+      window.clearInterval(periodicInterval);
+      window.clearInterval(countdownTimer);
+    };
+  }, [
+    authReady,
+    currentUser?.role,
+    settings.autoSyncEnabled,
+    settings.autoSyncIntervalMinutes,
+    settings.spreadsheetId,
+  ]);
+
   const hasSheetsToken = sheetsAuth.connected && sheetsAuth.status === 'connected';
   const needsSheetsReauth =
     !sheetsAuth.connected &&
@@ -1369,6 +1752,12 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     previewSheetSync,
     commitSheetSync,
     exportCsvReport,
+    syncStatus,
+    syncSummary,
+    syncError,
+    nextSyncCountdown,
+    runOneClickSync,
+    clearSyncSummary,
   };
 
   return <CrmContext.Provider value={value}>{children}</CrmContext.Provider>;

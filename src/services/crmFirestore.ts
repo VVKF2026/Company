@@ -103,6 +103,8 @@ export async function fetchAppSettings(userProfile: UserProfile): Promise<AppSet
     return {
       ...DEFAULT_APP_SETTINGS,
       ...data,
+      autoSyncEnabled: data.autoSyncEnabled ?? DEFAULT_APP_SETTINGS.autoSyncEnabled,
+      autoSyncIntervalMinutes: data.autoSyncIntervalMinutes ?? DEFAULT_APP_SETTINGS.autoSyncIntervalMinutes,
       tierCadenceDays: {
         ...DEFAULT_APP_SETTINGS.tierCadenceDays,
         ...(data.tierCadenceDays || {}),
@@ -563,6 +565,8 @@ export async function adminSaveAppSettings(
       dailyDigestEnabled: Boolean(nextSettings.dailyDigestEnabled),
       highlightCadenceExceeded: Boolean(nextSettings.highlightCadenceExceeded),
       allowAuthorizedNoDateException: Boolean(nextSettings.allowAuthorizedNoDateException),
+      autoSyncEnabled: Boolean(nextSettings.autoSyncEnabled),
+      autoSyncIntervalMinutes: Math.max(1, Math.min(1440, Math.round(nextSettings.autoSyncIntervalMinutes || 15))),
       updatedByUid: actor.uid,
       updatedAt: serverTimestamp(),
     };
@@ -735,6 +739,8 @@ export async function commitSheetSyncBatch(params: {
     lastSyncAt: syncTimestampLabel.slice(0, 40),
     lastSyncStatus: 'success',
     lastSyncMessage: syncMessage.slice(0, 500),
+    autoSyncEnabled: Boolean(settings.autoSyncEnabled),
+    autoSyncIntervalMinutes: Math.max(1, Math.min(1440, Math.round(settings.autoSyncIntervalMinutes || 15))),
     updatedByUid: actor.uid,
     updatedAt: serverTimestamp(),
   };

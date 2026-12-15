@@ -89,7 +89,7 @@ export const DEFAULT_OUTCOME_RULES: OutcomeRule[] = [
 export const DEFAULT_APP_SETTINGS: AppSettingsDoc = {
   spreadsheetId: '',
   spreadsheetName: 'VVK_Client_Followup_Tracker',
-  sheetTabName: 'Client Tracker',
+  sheetTabName: 'Details for CRM',
   lastSyncAt: '',
   lastSyncStatus: 'never',
   lastSyncMessage: 'Not synchronized with Google Sheets yet.',
@@ -98,6 +98,8 @@ export const DEFAULT_APP_SETTINGS: AppSettingsDoc = {
   dailyDigestEnabled: true,
   highlightCadenceExceeded: true,
   allowAuthorizedNoDateException: false,
+  autoSyncEnabled: true,
+  autoSyncIntervalMinutes: 15,
   updatedByUid: '',
 };
 

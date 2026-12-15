@@ -196,7 +196,7 @@ service cloud.firestore {
           'spreadsheetId', 'spreadsheetName', 'sheetTabName', 'lastSyncAt',
           'lastSyncStatus', 'lastSyncMessage', 'tierCadenceDays', 'outcomeRules',
           'dailyDigestEnabled', 'highlightCadenceExceeded',
-          'allowAuthorizedNoDateException', 'updatedByUid', 'updatedAt'
+          'allowAuthorizedNoDateException', 'autoSyncEnabled', 'autoSyncIntervalMinutes', 'updatedByUid', 'updatedAt'
         ]) &&
         data.spreadsheetId is string && data.spreadsheetId.size() <= 128 &&
         data.spreadsheetName is string && data.spreadsheetName.size() <= 200 &&
@@ -215,6 +215,8 @@ service cloud.firestore {
         data.dailyDigestEnabled is bool &&
         data.highlightCadenceExceeded is bool &&
         data.allowAuthorizedNoDateException is bool &&
+        (!('autoSyncEnabled' in data) || data.autoSyncEnabled is bool) &&
+        (!('autoSyncIntervalMinutes' in data) || (data.autoSyncIntervalMinutes is int && data.autoSyncIntervalMinutes >= 1 && data.autoSyncIntervalMinutes <= 1440)) &&
         data.updatedByUid is string && data.updatedByUid.size() <= 128 &&
         data.updatedAt is timestamp;
     }

@@ -190,8 +190,25 @@ export interface AppSettingsDoc {
   dailyDigestEnabled: boolean;
   highlightCadenceExceeded: boolean;
   allowAuthorizedNoDateException: boolean;
+  autoSyncEnabled?: boolean;
+  autoSyncIntervalMinutes?: number;
   updatedByUid: string;
   updatedAt?: unknown;
+}
+
+export type SyncStatusType = 'idle' | 'checking' | 'syncing' | 'success' | 'error';
+
+export interface SyncSummaryResult {
+  addedCount: number;
+  updatedCount: number;
+  unchangedCount: number;
+  archivedCount: number;
+  skippedSampleCount: number;
+  totalScanned: number;
+  changed: boolean;
+  message: string;
+  error?: string;
+  completedAtIst: string;
 }
 
 export interface AuditLogDoc {
