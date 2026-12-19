@@ -79,6 +79,25 @@ export async function ensureUserProfile(firebaseUser: User): Promise<UserProfile
     await setDoc(ref, newProfile);
     return newProfile;
   } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes('offline') || msg.includes('unavailable') || msg.includes('network')) {
+      console.warn('[crm-firestore] Offline/network issue ensuring user profile, using fallback profile:', err);
+      const email = (firebaseUser.email || '').trim();
+      const rawName = (firebaseUser.displayName || email.split('@')[0] || 'Team Member').trim();
+      const displayName = rawName.slice(0, 120);
+      const isBootstrapAdmin = email.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL;
+      return {
+        uid: firebaseUser.uid,
+        email: email.slice(0, 254),
+        displayName,
+        initials: makeInitials(displayName),
+        role: isBootstrapAdmin ? 'Admin' : 'Salesperson',
+        ownerName: displayName.slice(0, 100),
+        status: 'active',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+    }
     handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
@@ -115,6 +134,11 @@ export async function fetchAppSettings(userProfile: UserProfile): Promise<AppSet
           : DEFAULT_APP_SETTINGS.outcomeRules,
     };
   } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes('offline') || msg.includes('unavailable') || msg.includes('network')) {
+      console.warn('[crm-firestore] Offline/network issue fetching settings, using defaults:', err);
+      return { ...DEFAULT_APP_SETTINGS };
+    }
     handleFirestoreError(err, OperationType.GET, path);
   }
 }
@@ -196,6 +220,14 @@ export async function fetchClientsAndFollowups(userProfile: UserProfile): Promis
       followups: followupsMap,
     };
   } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes('offline') || msg.includes('unavailable') || msg.includes('network')) {
+      console.warn('[crm-firestore] Offline/network issue fetching clients, returning cached/empty:', err);
+      return {
+        masters: Array.from(mastersMap.values()),
+        followups: followupsMap,
+      };
+    }
     handleFirestoreError(err, OperationType.LIST, 'clients_master');
   }
 }
@@ -250,6 +282,11 @@ export async function fetchCallLogs(userProfile: UserProfile): Promise<CallLogDo
       return b.logId.localeCompare(a.logId);
     });
   } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes('offline') || msg.includes('unavailable') || msg.includes('network')) {
+      console.warn('[crm-firestore] Offline/network issue fetching call logs:', err);
+      return [];
+    }
     handleFirestoreError(err, OperationType.LIST, 'call_logs');
   }
 }
@@ -261,6 +298,11 @@ export async function fetchTeamUsers(): Promise<UserProfile[]> {
       .map((d) => d.data() as UserProfile)
       .sort((a, b) => a.displayName.localeCompare(b.displayName));
   } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes('offline') || msg.includes('unavailable') || msg.includes('network')) {
+      console.warn('[crm-firestore] Offline/network issue fetching team users:', err);
+      return [];
+    }
     handleFirestoreError(err, OperationType.LIST, 'users');
   }
 }
@@ -277,6 +319,11 @@ export async function fetchAuditLogs(): Promise<AuditLogDoc[]> {
     }
     return snap.docs.map((d) => d.data() as AuditLogDoc);
   } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes('offline') || msg.includes('unavailable') || msg.includes('network')) {
+      console.warn('[crm-firestore] Offline/network issue fetching audit logs:', err);
+      return [];
+    }
     handleFirestoreError(err, OperationType.LIST, 'audit_logs');
   }
 }
@@ -293,6 +340,11 @@ export async function fetchSyncRuns(): Promise<SyncRunDoc[]> {
     }
     return snap.docs.map((d) => d.data() as SyncRunDoc);
   } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes('offline') || msg.includes('unavailable') || msg.includes('network')) {
+      console.warn('[crm-firestore] Offline/network issue fetching sync runs:', err);
+      return [];
+    }
     handleFirestoreError(err, OperationType.LIST, 'sync_runs');
   }
 }

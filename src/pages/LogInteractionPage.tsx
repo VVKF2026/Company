@@ -48,13 +48,12 @@ export const LogInteractionPage: React.FC = () => {
     settings.outcomeRules[0]?.outcome ?? 'Interested - sample/quote needed'
   );
   const [discussionSummary, setDiscussionSummary] = useState<string>('');
-  const [nextAction, setNextAction] = useState<string>(
-    settings.outcomeRules[0]?.suggestedNextAction ?? ''
-  );
+  const [nextAction, setNextAction] = useState<string>('');
   const [nextFollowUpDate, setNextFollowUpDate] = useState<string>('');
   const [dateManuallyEdited, setDateManuallyEdited] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errors, setErrors] = useState<string[]>([]);
+  const [nextActionError, setNextActionError] = useState<string>('');
 
   useEffect(() => {
     if (selectedClientId && activeClients.some((c) => c.clientId === selectedClientId)) {
@@ -76,13 +75,10 @@ export const LogInteractionPage: React.FC = () => {
   );
 
   useEffect(() => {
-    if (suggestion.suggestedNextAction) {
-      setNextAction(suggestion.suggestedNextAction);
-    }
     if (!dateManuallyEdited && suggestion.suggestedFollowUpDate) {
       setNextFollowUpDate(suggestion.suggestedFollowUpDate);
     }
-  }, [suggestion.suggestedNextAction, suggestion.suggestedFollowUpDate, dateManuallyEdited]);
+  }, [suggestion.suggestedFollowUpDate, dateManuallyEdited]);
 
   const isCallbackRequested = outcome.toLowerCase() === 'callback requested';
 
@@ -90,7 +86,6 @@ export const LogInteractionPage: React.FC = () => {
     setOutcome(nextOutcome);
     setDateManuallyEdited(false);
     const calc = computeSuggestedFollowUp(callDate, nextOutcome, settings.outcomeRules);
-    setNextAction(calc.suggestedNextAction);
     setNextFollowUpDate(calc.suggestedFollowUpDate);
   };
 
@@ -98,6 +93,12 @@ export const LogInteractionPage: React.FC = () => {
     e.preventDefault();
     if (!selectedClient) return;
     setErrors([]);
+    const trimmedNextAction = nextAction.trim();
+    if (!trimmedNextAction) {
+      setNextActionError('Next Action is required before completing a call.');
+    } else {
+      setNextActionError('');
+    }
     setSubmitting(true);
     try {
       const result = await logInteraction({
@@ -106,11 +107,18 @@ export const LogInteractionPage: React.FC = () => {
         callType,
         outcome,
         discussionSummary,
-        nextAction,
+        nextAction: trimmedNextAction,
         nextFollowUpDate,
       });
       if (!result.ok) {
-        setErrors(result.errors ?? ['Unable to save interaction.']);
+        const nextErrors = result.errors ?? ['Unable to save interaction.'];
+        setErrors(nextErrors);
+        const matchingNextActionErr = nextErrors.find((msg) =>
+          msg.toLowerCase().includes('next action')
+        );
+        if (matchingNextActionErr) {
+          setNextActionError(matchingNextActionErr);
+        }
         return;
       }
       navigate('client-profile', selectedClient.clientId);
@@ -134,7 +142,11 @@ export const LogInteractionPage: React.FC = () => {
           </p>
         </section>
       ) : (
-        <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-6">
+        <form
+          onSubmit={(e) => void handleSubmit(e)}
+          noValidate
+          className="flex flex-col gap-6"
+        >
           {/* Client Information Context */}
           <section className="bg-light-surface border border-light-outline-variant rounded-md p-5 flex flex-col gap-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
@@ -317,19 +329,66 @@ export const LogInteractionPage: React.FC = () => {
               />
             </label>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-light-on-surface">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="next-action-input" className="font-label text-label-md text-light-on-surface">
                   Next Action *
-                </span>
+                </label>
                 <input
+                  id="next-action-input"
                   type="text"
                   required
+                  aria-required="true"
+                  aria-invalid={Boolean(nextActionError)}
+                  aria-describedby={
+                    [
+                      nextActionError ? 'next-action-error' : '',
+                      suggestion.suggestedNextAction ? 'next-action-suggestion' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ') || undefined
+                  }
                   value={nextAction}
-                  onChange={(e) => setNextAction(e.target.value)}
-                  className="w-full rounded border border-light-outline-variant bg-light-surface px-3 py-2 text-body-md text-light-on-surface"
+                  placeholder="Enter the next action..."
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setNextAction(val);
+                    if (nextActionError && val.trim()) {
+                      setNextActionError('');
+                    }
+                  }}
+                  className={`w-full rounded border bg-light-surface px-3 py-2 text-body-md text-light-on-surface focus:ring-1 ${
+                    nextActionError
+                      ? 'border-light-error focus:border-light-error focus:ring-light-error'
+                      : 'border-light-outline-variant focus:border-light-primary focus:ring-light-primary'
+                  }`}
                 />
-              </label>
+                {nextActionError && (
+                  <p
+                    id="next-action-error"
+                    role="alert"
+                    className="font-body text-label-sm text-light-error"
+                  >
+                    {nextActionError}
+                  </p>
+                )}
+                {suggestion.suggestedNextAction && (
+                  <p
+                    id="next-action-suggestion"
+                    className="font-body text-label-sm text-light-on-surface-variant flex items-start gap-1.5"
+                  >
+                    <span
+                      className="material-symbols-outlined text-[15px] shrink-0 mt-0.5 text-accent-blue"
+                      aria-hidden="true"
+                    >
+                      lightbulb
+                    </span>
+                    <span>
+                      Suggested action (optional): {suggestion.suggestedNextAction}
+                    </span>
+                  </p>
+                )}
+              </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">

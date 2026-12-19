@@ -38,7 +38,27 @@ export const AppShell: React.FC<AppShellProps> = ({
     runOneClickSync,
     clearSyncSummary,
   } = useCrm();
+  const SIDEBAR_COLLAPSED_KEY = 'vvk_crm_sidebar_collapsed';
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      } catch {
+        // Ignore storage errors in restricted browsing contexts
+      }
+      return next;
+    });
+  };
 
   const isAdmin = currentUser?.role === 'Admin';
   const isPrivileged = currentUser?.role === 'Admin' || currentUser?.role === 'Manager';
@@ -85,65 +105,111 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Navy Sidebar */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-40 w-60 min-h-screen bg-brand-navy text-on-brand-navy flex flex-col justify-between shrink-0 transition-transform duration-200 ease-out ${
+        className={`fixed lg:static inset-y-0 left-0 z-40 w-60 ${
+          sidebarCollapsed ? 'lg:w-20' : 'lg:w-60'
+        } min-h-screen bg-brand-navy text-on-brand-navy flex flex-col justify-between shrink-0 transition-[width,transform] duration-200 ease-out ${
           drawerOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         <div className="flex flex-col">
-          {/* Brand */}
-          <div className="h-16 px-4 flex items-center justify-between border-b border-brand-navy-muted">
+          {/* Brand & Collapse/Expand Toggle */}
+          <div
+            className={`h-16 px-4 flex items-center justify-between border-b border-brand-navy-muted ${
+              sidebarCollapsed ? 'lg:px-1.5 lg:gap-1.5' : 'gap-2'
+            }`}
+          >
             <button
               type="button"
               onClick={() => handleNavClick('dashboard')}
-              className="flex items-center gap-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-brand-navy rounded"
+              title={sidebarCollapsed ? 'Vijay Vallabh CRM' : undefined}
+              className="flex items-center gap-2.5 min-w-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-brand-navy rounded"
             >
               <div className="w-8 h-8 rounded bg-light-surface text-brand-navy flex items-center justify-center font-headline text-label-lg font-bold shrink-0">
                 VVK
               </div>
-              <div className="flex flex-col">
-                <span className="font-headline text-title-md text-on-brand-navy leading-tight">
+              <div className={`flex flex-col min-w-0 ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
+                <span className="font-headline text-title-md text-on-brand-navy leading-tight truncate">
                   Vijay Vallabh
                 </span>
-                <span className="font-body text-label-sm text-on-brand-navy-muted">
+                <span className="font-body text-label-sm text-on-brand-navy-muted truncate">
                   Client Follow-up CRM
                 </span>
               </div>
             </button>
             <button
               type="button"
+              onClick={toggleSidebarCollapsed}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!sidebarCollapsed}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded text-on-brand-navy-muted hover:bg-brand-navy-muted hover:text-on-brand-navy transition-colors shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-brand-navy"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                {sidebarCollapsed ? 'chevron_right' : 'chevron_left'}
+              </span>
+            </button>
+            <button
+              type="button"
               onClick={() => setDrawerOpen(false)}
               aria-label="Close navigation"
-              className="lg:hidden p-1 text-on-brand-navy-muted hover:text-on-brand-navy"
+              className="lg:hidden p-1 text-on-brand-navy-muted hover:text-on-brand-navy shrink-0"
             >
               <span className="material-symbols-outlined text-[20px]">close</span>
             </button>
           </div>
 
           {/* Primary Navigation */}
-          <nav aria-label="Primary" className="p-3 flex flex-col gap-1">
+          <nav
+            aria-label="Primary"
+            className={`p-3 flex flex-col gap-1 ${sidebarCollapsed ? 'lg:px-2.5' : ''}`}
+          >
             {navItems.map((item) => {
               const active = isNavActive(item.id);
+              const tooltipText =
+                typeof item.badge === 'number' ? `${item.label} (${item.badge})` : item.label;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => handleNavClick(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded font-label text-label-lg transition-colors duration-120 text-left whitespace-nowrap ${
+                  aria-label={sidebarCollapsed ? tooltipText : undefined}
+                  title={sidebarCollapsed ? tooltipText : undefined}
+                  className={`group relative w-full flex items-center justify-between px-3 py-2 rounded font-label text-label-lg transition-colors duration-120 text-left whitespace-nowrap ${
+                    sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
+                  } ${
                     active
                       ? 'bg-brand-navy-muted text-on-brand-navy'
                       : 'text-on-brand-navy-muted hover:bg-brand-navy-muted/60 hover:text-on-brand-navy'
                   }`}
                 >
-                  <span className="flex items-center gap-3 min-w-0">
+                  <span
+                    className={`flex items-center gap-3 min-w-0 ${sidebarCollapsed ? 'lg:gap-0' : ''}`}
+                  >
                     <span className="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">
                       {item.icon}
                     </span>
-                    <span className="truncate">{item.label}</span>
+                    <span className={`truncate ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
+                      {item.label}
+                    </span>
                   </span>
                   {typeof item.badge === 'number' && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-light-error text-light-on-error font-mono text-label-sm tabular-nums shrink-0">
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full bg-light-error text-light-on-error font-mono text-label-sm tabular-nums shrink-0 ${
+                        sidebarCollapsed
+                          ? 'lg:absolute lg:top-0.5 lg:right-1.5 lg:px-1 lg:py-0 lg:text-[10px] lg:leading-tight'
+                          : ''
+                      }`}
+                    >
                       {item.badge}
+                    </span>
+                  )}
+                  {sidebarCollapsed && (
+                    <span
+                      role="tooltip"
+                      className="hidden lg:block pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 absolute left-full top-1/2 -translate-y-1/2 ml-3 z-50 px-2.5 py-1.5 rounded bg-brand-navy text-on-brand-navy border border-brand-navy-muted shadow-lg font-label text-label-sm whitespace-nowrap"
+                    >
+                      {tooltipText}
                     </span>
                   )}
                 </button>
@@ -153,19 +219,32 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           {/* Admin 1-Click Sync Quick Action */}
           {isAdmin && (
-            <div className="px-3 pt-2 pb-1 border-t border-brand-navy-muted/50 mt-1">
+            <div
+              className={`px-3 pt-2 pb-1 border-t border-brand-navy-muted/50 mt-1 ${
+                sidebarCollapsed ? 'lg:px-2.5' : ''
+              }`}
+            >
               <button
                 type="button"
                 disabled={syncStatus === 'syncing'}
                 onClick={() => void runOneClickSync({ interactive: true })}
-                className="w-full flex items-center justify-between px-3 py-2 rounded bg-brand-navy-muted/70 text-on-brand-navy border border-on-brand-navy-muted/20 font-label text-label-sm hover:bg-brand-navy-muted transition-colors text-left"
+                aria-label={
+                  sidebarCollapsed
+                    ? syncStatus === 'syncing'
+                      ? 'Syncing Google Sheets'
+                      : 'Sync Now'
+                    : undefined
+                }
+                className={`group relative w-full flex items-center justify-between px-3 py-2 rounded bg-brand-navy-muted/70 text-on-brand-navy border border-on-brand-navy-muted/20 font-label text-label-sm hover:bg-brand-navy-muted transition-colors text-left ${
+                  sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
+                }`}
                 title={
                   settings.autoSyncEnabled
                     ? `1-Click Google Sheets Sync (Auto-Sync ON · Next check ${nextSyncCountdown || '~15m'})`
                     : '1-Click Google Sheets Sync'
                 }
               >
-                <span className="flex items-center gap-2 min-w-0">
+                <span className={`flex items-center gap-2 min-w-0 ${sidebarCollapsed ? 'lg:gap-0' : ''}`}>
                   <span
                     className={`material-symbols-outlined text-[18px] shrink-0 ${
                       syncStatus === 'syncing' ? 'animate-spin text-accent-blue' : ''
@@ -173,16 +252,43 @@ export const AppShell: React.FC<AppShellProps> = ({
                   >
                     sync
                   </span>
-                  <span className="truncate">{syncStatus === 'syncing' ? 'Syncing...' : 'Sync Now'}</span>
+                  <span className={`truncate ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
+                    {syncStatus === 'syncing' ? 'Syncing...' : 'Sync Now'}
+                  </span>
                 </span>
                 {settings.autoSyncEnabled && (
-                  <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-success/20 text-success shrink-0">
-                    AUTO
+                  <>
+                    <span
+                      className={`text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-success/20 text-success shrink-0 ${
+                        sidebarCollapsed ? 'lg:hidden' : ''
+                      }`}
+                    >
+                      AUTO
+                    </span>
+                    {sidebarCollapsed && (
+                      <span
+                        className="hidden lg:block absolute top-1 right-1.5 w-2 h-2 rounded-full bg-success"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </>
+                )}
+                {sidebarCollapsed && (
+                  <span
+                    role="tooltip"
+                    className="hidden lg:block pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 absolute left-full top-1/2 -translate-y-1/2 ml-3 z-50 px-2.5 py-1.5 rounded bg-brand-navy text-on-brand-navy border border-brand-navy-muted shadow-lg font-label text-label-sm whitespace-nowrap"
+                  >
+                    {syncStatus === 'syncing' ? 'Syncing...' : 'Sync Now'}
+                    {settings.autoSyncEnabled ? ' · AUTO' : ''}
                   </span>
                 )}
               </button>
               {settings.lastSyncAt && (
-                <div className="px-1 pt-1.5 text-[11px] font-mono text-on-brand-navy-muted truncate">
+                <div
+                  className={`px-1 pt-1.5 text-[11px] font-mono text-on-brand-navy-muted truncate ${
+                    sidebarCollapsed ? 'lg:hidden' : ''
+                  }`}
+                >
                   Last: {settings.lastSyncAt.split('·')[0]?.trim()}
                 </div>
               )}
@@ -191,12 +297,23 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
 
         {/* User Footer */}
-        <div className="p-3 border-t border-brand-navy-muted flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div
+          className={`p-3 border-t border-brand-navy-muted flex items-center justify-between gap-2 ${
+            sidebarCollapsed ? 'lg:flex-col lg:px-2 lg:gap-2' : ''
+          }`}
+        >
+          <div
+            className={`flex items-center gap-2.5 min-w-0 ${sidebarCollapsed ? 'lg:gap-0' : ''}`}
+            title={
+              sidebarCollapsed
+                ? `${currentUser?.displayName ?? 'Team Member'} (${currentUser?.role ?? 'Salesperson'})`
+                : undefined
+            }
+          >
             <div className="w-8 h-8 rounded-full bg-brand-navy-muted text-on-brand-navy flex items-center justify-center font-label text-label-md shrink-0">
               {currentUser?.initials ?? 'VK'}
             </div>
-            <div className="flex flex-col min-w-0">
+            <div className={`flex flex-col min-w-0 ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
               <span className="font-label text-label-md text-on-brand-navy truncate">
                 {currentUser?.displayName ?? 'Team Member'}
               </span>
@@ -210,15 +327,23 @@ export const AppShell: React.FC<AppShellProps> = ({
             onClick={() => void logout()}
             aria-label="Sign out"
             title="Sign out"
-            className="p-1.5 rounded text-on-brand-navy-muted hover:bg-brand-navy-muted hover:text-on-brand-navy transition-colors"
+            className="group relative p-1.5 rounded text-on-brand-navy-muted hover:bg-brand-navy-muted hover:text-on-brand-navy transition-colors"
           >
             <span className="material-symbols-outlined text-[18px]">logout</span>
+            {sidebarCollapsed && (
+              <span
+                role="tooltip"
+                className="hidden lg:block pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 absolute left-full top-1/2 -translate-y-1/2 ml-3 z-50 px-2.5 py-1.5 rounded bg-brand-navy text-on-brand-navy border border-brand-navy-muted shadow-lg font-label text-label-sm whitespace-nowrap"
+              >
+                Sign out
+              </span>
+            )}
           </button>
         </div>
       </aside>
 
       {/* Main Workspace */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 transition-all duration-200 ease-out">
         {/* Top Bar */}
         <header className="h-16 bg-light-surface border-b border-light-outline-variant px-4 lg:px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
           <div className="flex items-center gap-3 min-w-0">
@@ -328,7 +453,11 @@ export const AppShell: React.FC<AppShellProps> = ({
         </header>
 
         {/* Main Content */}
-        <main className={`p-4 lg:p-6 flex flex-col gap-6 w-full mx-auto ${maxWidthClass}`}>
+        <main
+          className={`p-4 lg:p-6 flex flex-col gap-6 w-full mx-auto transition-[max-width] duration-200 ease-out ${
+            sidebarCollapsed && maxWidthClass === 'max-w-7xl' ? 'max-w-full' : maxWidthClass
+          }`}
+        >
           {children}
         </main>
       </div>
